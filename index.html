@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Terpadu Peserta Didik — SMAN 1 Pamukan Selatan</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #3b82f6;
+      --accent: #0d9488;
+      --success: #15803d;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, var(--primary) 100%);
+      color: #fff; padding: 18px 28px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.32rem; letter-spacing: 0.3px; }
+    header p { margin: 4px 0 0; font-size: 0.84rem; color: #cbd5e1; }
+    .upload-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .upload-box {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.12); padding: 8px 12px; border-radius: 10px;
+      border: 1px dashed rgba(255,255,255,0.45); font-size: 0.82rem;
+    }
+    .upload-box input[type="file"] { font-size: 0.8rem; color: #fff; max-width: 215px; }
+
+    .container { max-width: 1440px; margin: 20px auto; padding: 0 20px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .tab-btn {
+      padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer;
+      font-weight: 600; font-size: 0.9rem; background: #e2e8f0; color: var(--text);
+      transition: all 0.2s;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(30,58,138,0.28); }
+
+    .panel {
+      background: var(--card); padding: 20px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .panel h3 { margin: 0 0 12px; font-size: 1.05rem; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card); padding: 16px 18px; border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .kpi-card .label { font-size: 0.78rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .kpi-card .value { font-size: 1.75rem; font-weight: 700; margin: 5px 0 2px; color: var(--primary); }
+    .kpi-card .sub { font-size: 0.78rem; color: var(--muted); }
+
+    .charts-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 18px; margin-bottom: 20px;
+    }
+    .chart-card {
+      background: var(--card); padding: 18px; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .chart-card h3 { margin: 0 0 4px; font-size: 1rem; }
+    .chart-hint { font-size: 0.75rem; color: var(--muted); margin-bottom: 12px; }
+    .chart-wrap { position: relative; height: 260px; cursor: pointer; }
+
+    .bday-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .bday-list {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px;
+    }
+    .bday-item {
+      background: #f8fafc; border: 1px solid var(--border); border-left: 4px solid var(--primary-light);
+      border-radius: 8px; padding: 10px 12px; font-size: 0.84rem;
+    }
+    .bday-item .b-name { font-weight: 700; }
+    .bday-item .b-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+    .preset-btn {
+      padding: 6px 12px; border-radius: 6px; border: 1px solid var(--primary-light);
+      background: #eff6ff; color: var(--primary); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-btn:hover { background: var(--primary-light); color: #fff; }
+
+    .checklist-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px; padding: 14px; background: #f8fafc; border-radius: 8px;
+      border: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .chk-item { display: flex; align-items: center; gap: 7px; font-size: 0.85rem; cursor: pointer; }
+    .chk-item input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      justify-content: space-between; margin-bottom: 14px;
+    }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, input[type="text"], input[type="number"] {
+      padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.85rem; background: #fff;
+    }
+    input[type="number"] { width: 68px; padding: 5px 8px; }
+
+    .btn {
+      padding: 8px 14px; border: none; border-radius: 8px; font-weight: 600;
+      font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #172554; }
+    .btn-excel { background: var(--accent); color: #fff; }
+    .btn-excel:hover { background: #0f766e; }
+    .btn-soft { background: #e2e8f0; color: var(--text); }
+    .btn-soft:hover { background: #cbd5e1; }
+    .btn-copy {
+      padding: 4px 8px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b;
+      border-radius: 6px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-copy:hover { background: #eff6ff; border-color: var(--primary-light); color: var(--primary); }
+
+    .audit-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .audit-rule-card {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+      background: #f8fafc; cursor: pointer; transition: all 0.15s;
+    }
+    .audit-rule-card:hover { border-color: var(--primary-light); background: #eff6ff; }
+    .audit-rule-card.active { border-color: var(--primary); background: #dbeafe; box-shadow: 0 0 0 2px rgba(37,99,235,0.2); }
+    .audit-rule-card .r-title { font-size: 0.86rem; font-weight: 700; }
+    .audit-rule-card .r-desc { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+    .audit-rule-card .r-cnt { margin-top: 8px; font-size: 1.15rem; font-weight: 700; }
+    .cnt-ok { color: var(--success); }
+    .cnt-warn { color: var(--warn); }
+    .cnt-bad { color: var(--danger); }
+
+    .threshold-bar {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+      background: #f8fafc; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border);
+      margin-bottom: 16px; font-size: 0.84rem;
+    }
+    .threshold-bar label { display: flex; align-items: center; gap: 5px; font-weight: 600; }
+
+    .loaded-files { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .file-chip {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .file-chip button {
+      border: none; background: none; color: #dc2626; font-weight: 700;
+      cursor: pointer; padding: 0 2px; font-size: 0.85rem;
+    }
+
+    .compare-bar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      background: #f8fafc; padding: 14px; border-radius: 10px; border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .compare-bar label { font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; }
+    .badge-yatim { background: #fef3c7; color: #92400e; }
+    .badge-piatu { background: #fce7f3; color: #9d174d; }
+    .badge-yp { background: #fee2e2; color: #991b1b; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-bad { background: #fee2e2; color: #991b1b; }
+    .b-masuk { background: #dcfce7; color: #166534; }
+    .b-keluar { background: #fee2e2; color: #991b1b; }
+    .b-pindah { background: #dbeafe; color: #1e40af; }
+    .b-ubah { background: #fef3c7; color: #92400e; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; white-space: nowrap; }
+    tr:nth-child(even) { background: #f8fafc; }
+
+    .print-header { display: none; text-align: center; margin-bottom: 16px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+    .print-header h2 { margin: 0; font-size: 16pt; text-transform: uppercase; }
+    .print-header p { margin: 4px 0 0; font-size: 10pt; }
+    .print-footer { display: none; margin-top: 28px; justify-content: flex-end; }
+    .ttd-box { text-align: center; width: 240px; font-size: 10pt; }
+
+    .hidden { display: none !important; }
+    .notice {
+      background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
+      padding: 12px 16px; border-radius: 8px; margin-bottom: 18px; font-size: 0.88rem;
+    }
+
+    #toast {
+      position: fixed; bottom: 22px; right: 22px; z-index: 9999;
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px;
+      font-size: 0.84rem; font-weight: 600; opacity: 0; transform: translateY(10px);
+      transition: all 0.2s; pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    @media print {
+      body { background: #fff; color: #000; }
+      header, .tabs, .no-print, #section-dashboard, #section-audit, #section-analysis, #toast { display: none !important; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .panel { border: none; padding: 0; box-shadow: none; }
+      .print-header { display: block; }
+      .print-footer { display: flex; }
+      table { font-size: 9pt; }
+      th, td { border: 1px solid #000; padding: 5px 7px; }
+      th { background: #e2e8f0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="toast">Tersalin</div>
+
+<header>
+  <div>
+    <h1>SISTEM TERPADU PESERTA DIDIK — SMAN 1 PAMUKAN SELATAN</h1>
+    <p>Dashboard Keadaan • Cetak Fleksibel • Audit Data Dapodik • Analisis Bulanan (Juli–Juni)</p>
+  </div>
+  <div class="upload-group">
+    <div class="upload-box">
+      <label for="singleExcelInput" style="font-weight:700;">📄 Excel Aktif (Dashboard/Audit/Cetak):</label>
+      <input type="file" id="singleExcelInput" accept=".xlsx,.xls" />
+    </div>
+    <div class="upload-box">
+      <label for="multiExcelInput" style="font-weight:700;">📂 Multi-Bulan (Analisis Juli–Juni):</label>
+      <input type="file" id="multiExcelInput" accept=".xlsx,.xls" multiple />
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div id="statusNotice" class="notice">
+    Gunakan <strong>Excel Aktif</strong> untuk memuat 1 file Dapodik ke Dashboard, Cetak Fleksibel, &amp; Audit Data, atau gunakan <strong>Multi-Bulan</strong> untuk memuat beberapa/12 file Excel bulanan (Juli–Juni) ke menu Analisis. (Saat ini memuat 3 data contoh).
+  </div>
+
+  <div class="tabs no-print">
+    <button id="tabBtn-dashboard" class="tab-btn active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+    <button id="tabBtn-cetak" class="tab-btn" onclick="switchTab('cetak')">🖨️ Cetak Fleksibel</button>
+    <button id="tabBtn-audit" class="tab-btn" onclick="switchTab('audit')">🩺 Audit Data</button>
+    <button id="tabBtn-analysis" class="tab-btn" onclick="switchTab('analysis')">📈 Analisis Bulanan (Juli–Juni)</button>
+  </div>
+
+  <!-- 1. DASHBOARD -->
+  <div id="section-dashboard">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="label">Total Peserta Didik</div>
+        <div class="value" id="kpiTotal">205</div>
+        <div class="sub">SMAN 1 Pamukan Selatan</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Laki-Laki (L)</div>
+        <div class="value" id="kpiL" style="color:#0284c7;">108</div>
+        <div class="sub" id="kpiLPct">52.7% dari total siswa</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Perempuan (P)</div>
+        <div class="value" id="kpiP" style="color:#db2777;">97</div>
+        <div class="sub" id="kpiPPct">47.3% dari total siswa</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Yatim / Piatu</div>
+        <div class="value" id="kpiYatim" style="color:#d97706;">7</div>
+        <div class="sub" id="kpiYatimSub">Yatim: 2 | Piatu: 5 | Yatim Piatu: 0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Usulan Layak PIP</div>
+        <div class="value" id="kpiPip" style="color:#0d9488;">84</div>
+        <div class="sub" id="kpiKip">Penerima KIP Aktif: 3</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Jumlah Siswa per Rombel (Kelas)</h3>
+        <div class="chart-hint">Sorot untuk rincian L/P • Klik batang untuk filter kelas di Cetak Fleksibel</div>
+        <div class="chart-wrap"><canvas id="chartRombel"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Komposisi Jenis Kelamin per Tingkat</h3>
+        <div class="chart-hint">Sorot untuk persentase &amp; total tingkat • Klik batang untuk filter JK</div>
+        <div class="chart-wrap"><canvas id="chartGender"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Sebaran Wilayah / Desa Tempat Tinggal</h3>
+        <div class="chart-hint">Sorot untuk rincian L/P • Klik batang untuk filter desa</div>
+        <div class="chart-wrap"><canvas id="chartDesa"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Alat Transportasi ke Sekolah</h3>
+        <div class="chart-hint">Sorot untuk rincian L/P • Klik irisan untuk filter transportasi</div>
+        <div class="chart-wrap"><canvas id="chartTransport"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Status Layak PIP &amp; Bantuan</h3>
+        <div class="chart-hint">Sorot untuk rincian L/P • Klik untuk filter status PIP</div>
+        <div class="chart-wrap"><canvas id="chartPip"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Asal Sekolah (SMP/MTs)</h3>
+        <div class="chart-hint">Sorot untuk rincian L/P • Klik untuk filter asal sekolah</div>
+        <div class="chart-wrap"><canvas id="chartAsal"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="bday-header">
+        <div>
+          <h3 style="margin:0;">🎂 Ringkasan Ulang Tahun Siswa</h3>
+          <div style="font-size:0.82rem;color:var(--muted);" id="bdaySummaryText">Memuat daftar ulang tahun...</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label for="bdayMonthSelect" style="font-size:0.84rem;font-weight:600;">Bulan:</label>
+          <select id="bdayMonthSelect" onchange="renderBirthdays()">
+            <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+            <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+            <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+            <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+          </select>
+        </div>
+      </div>
+      <div class="bday-list" id="bdayListContainer"></div>
+    </div>
+  </div>
+
+  <!-- 2. CETAK FLEKSIBEL -->
+  <div id="section-cetak" class="hidden">
+    <div class="panel no-print">
+      <h3>1. Ceklist Kolom Data yang Diminta Kepala Sekolah</h3>
+      <div class="presets">
+        <span style="font-size:0.82rem;font-weight:600;color:var(--muted);">Preset Cepat:</span>
+        <button class="preset-btn" onclick="applyPreset(['nama','ttl','nik'])">Nama + TTL + NIK</button>
+        <button class="preset-btn" onclick="applyPreset(['nama','rombel','hp'])">Nama + Kelas + No. HP</button>
+        <button class="preset-btn" onclick="applyPreset(['nama','rombel','ttl','usia_text'])">Nama + Kelas + TTL + Usia</button>
+        <button class="preset-btn" onclick="applyPreset(['nama','rombel','status_yatim','ayah_nama','ibu_nama'])">Daftar Yatim / Piatu</button>
+        <button class="preset-btn" onclick="applyPreset(['nama','nisn','nik','rombel'])">Identitas Pokok</button>
+        <button class="preset-btn" style="background:#f1f5f9;color:#334155;border-color:#94a3b8;" onclick="toggleAllCols(true)">Centang Semua</button>
+        <button class="preset-btn" style="background:#f1f5f9;color:#334155;border-color:#94a3b8;" onclick="toggleAllCols(false)">Kosongkan</button>
+      </div>
+
+      <div class="checklist-grid" id="checklistContainer"></div>
+
+      <h3>2. Filter, Urutan (Sort) &amp; Judul Laporan Cetak</h3>
+      <div class="toolbar">
+        <div class="filters">
+          <select id="filterRombel" onchange="renderTable()"><option value="">Semua Kelas / Rombel</option></select>
+          <select id="filterJK" onchange="renderTable()">
+            <option value="">Semua Jenis Kelamin</option>
+            <option value="L">Laki-laki (L)</option>
+            <option value="P">Perempuan (P)</option>
+          </select>
+          <select id="filterYatim" onchange="renderTable()">
+            <option value="">Semua Status Ortu (Yatim/Piatu)</option>
+            <option value="Yatim">Yatim (Ayah Meninggal)</option>
+            <option value="Piatu">Piatu (Ibu Meninggal)</option>
+            <option value="Yatim Piatu">Yatim Piatu (Keduanya Meninggal)</option>
+            <option value="Yatim / Piatu / Yatim Piatu">Gabungan Yatim / Piatu / Yatim Piatu</option>
+            <option value="Orang Tua Lengkap">Orang Tua Lengkap</option>
+          </select>
+          <select id="filterPIP" onchange="renderTable()">
+            <option value="">Semua Status PIP</option>
+            <option value="Ya">Layak PIP (Ya)</option>
+            <option value="Tidak">Tidak</option>
+          </select>
+          <select id="sortBy" onchange="renderTable()" title="Urutan data siswa">
+            <option value="rombel_nama">Urut: Kelas / Rombel → Nama (A–Z)</option>
+            <option value="nama_asc">Urut: Nama (A → Z)</option>
+            <option value="nama_desc">Urut: Nama (Z → A)</option>
+            <option value="jk_rombel_nama">Urut: L/P → Kelas → Nama</option>
+            <option value="pip_nama">Urut: Layak PIP → Kelas → Nama</option>
+            <option value="nisn_asc">Urut: NISN (Kecil → Besar)</option>
+            <option value="nik_asc">Urut: NIK (Kecil → Besar)</option>
+            <option value="nipd_asc">Urut: NIPD (Kecil → Besar)</option>
+            <option value="usia_asc">Urut: Usia (Termuda → Tertua)</option>
+            <option value="usia_desc">Urut: Usia (Tertua → Termuda)</option>
+          </select>
+          <input type="text" id="searchInput" placeholder="Cari nama / NISN / NIK / desa..." oninput="renderTable()" style="width:210px;" />
+          <input type="text" id="customTitle" value="DAFTAR PESERTA DIDIK SMAN 1 PAMUKAN SELATAN" style="width:265px;" oninput="updatePrintTitle()" />
+          <button class="preset-btn" style="background:#fef2f2;color:#b91c1c;border-color:#fca5a5;" onclick="resetAllFilters()">Reset Filter</button>
+        </div>
+        <div class="actions">
+          <button class="btn btn-excel" onclick="exportFilteredExcel()">📥 Unduh Excel</button>
+          <button class="btn btn-primary" onclick="window.print()">🖨️ Cetak / PDF</button>
+        </div>
+      </div>
+      <div style="font-size:0.84rem;color:var(--muted);">
+        Menampilkan <strong id="rowCount">0</strong> siswa sesuai filter &amp; urutan. Nomor urut (<strong>No</strong>) otomatis ditambahkan.
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="print-header">
+        <h2 id="printTitleDisplay">DAFTAR PESERTA DIDIK SMAN 1 PAMUKAN SELATAN</h2>
+        <p>Kecamatan Pamukan Selatan, Kabupaten Kotabaru, Provinsi Kalimantan Selatan</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="print-footer">
+        <div class="ttd-box">
+          <p>Pamukan Selatan, <span id="printDate"></span><br/>Kepala SMAN 1 Pamukan Selatan,</p>
+          <br/><br/><br/>
+          <p><strong>___________________________</strong><br/>NIP. ........................................</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. AUDIT DATA -->
+  <div id="section-audit" class="hidden">
+    <div class="panel">
+      <h3>Pengaturan Batas Kewajaran Data SMA</h3>
+      <div class="threshold-bar">
+        <label>Tinggi Badan Wajar (cm):
+          <input type="number" id="tbMin" value="120" onchange="runAudit()" /> s/d
+          <input type="number" id="tbMax" value="210" onchange="runAudit()" />
+        </label>
+        <label>Berat Badan Wajar (kg):
+          <input type="number" id="bbMin" value="30" onchange="runAudit()" /> s/d
+          <input type="number" id="bbMax" value="150" onchange="runAudit()" />
+        </label>
+        <label>Usia Wajar SMA (tahun):
+          <input type="number" id="ageMin" value="14" onchange="runAudit()" /> s/d
+          <input type="number" id="ageMax" value="20" onchange="runAudit()" />
+        </label>
+        <button class="preset-btn" onclick="resetThresholds()">Reset Standar</button>
+      </div>
+
+      <h3>A. Audit Kelengkapan Isian (Data Kosong / Belum Terisi)</h3>
+      <div class="audit-grid" id="completenessCards"></div>
+
+      <h3>B. Audit Validitas &amp; Kewajaran Isian (Sudah Terisi Tapi Perlu Dicek)</h3>
+      <div class="audit-grid" id="validityCards"></div>
+
+      <div class="toolbar">
+        <div>
+          <strong id="auditFilterLabel">Menampilkan: Semua Temuan Audit</strong>
+          <span style="font-size:0.82rem;color:var(--muted);margin-left:8px;">(Klik kartu audit di atas untuk memfilter)</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="preset-btn" onclick="selectAuditRule('ALL')">Semua Temuan</button>
+          <button class="preset-btn" onclick="copyAllAuditNames()">📋 Salin Semua Nama Temuan</button>
+          <button class="btn btn-excel" onclick="exportAuditExcel()">📥 Unduh Audit (.xlsx)</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:42px;text-align:center;">No</th>
+              <th>Nama Siswa</th>
+              <th>Kelas</th>
+              <th>Kategori</th>
+              <th>Temuan / Catatan Audit</th>
+              <th>Nilai Saat Ini</th>
+              <th>Salin Cepat (Dapodik)</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. ANALISIS BULANAN (JULI–JUNI) -->
+  <div id="section-analysis" class="hidden">
+    <div class="panel">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+        <h3 style="margin:0;">📅 File / Bulan Termuat (<span id="loadedCount">0</span> periode)</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-soft" onclick="addCurrentActiveToSnapshots()">+ Masukkan Data Tab Aktif ke Analisis</button>
+          <button class="btn btn-soft" onclick="sortSnapshotsAcademic()">Urutkan Juli → Juni</button>
+          <button class="btn btn-soft" onclick="clearSnapshots()">Bersihkan Periode</button>
+        </div>
+      </div>
+      <div class="loaded-files" id="loadedFilesChips"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Perbandingan Bebas Bulan — Audit Semua Atribut (Nama s/d Tinggi Badan &amp; Seluruh Kolom Dapodik)</h3>
+      <div class="compare-bar">
+        <label>Bulan Awal: <select id="monthFrom" onchange="runComparison()"></select></label>
+        <label>Bulan Akhir: <select id="monthTo" onchange="runComparison()"></select></label>
+        <button class="btn btn-primary" onclick="stepAdjacentMonths()">⏭️ Geser +1 Bulan Berurutan</button>
+        <label>Jenis Kejadian:
+          <select id="eventFilter" onchange="renderComparisonTable()">
+            <option value="ALL">Semua Kejadian</option>
+            <option value="MASUK">Siswa Masuk / Baru</option>
+            <option value="KELUAR">Siswa Keluar / Pindah / Tidak Ada</option>
+            <option value="PINDAH_ROMBEL">Pindah Rombel / Kelas</option>
+            <option value="UBAH_DATA">Perubahan Atribut Data (Semua Kolom)</option>
+          </select>
+        </label>
+        <label>Kelompok Atribut:
+          <select id="attrGroupFilter" onchange="renderComparisonTable()">
+            <option value="ALL">Semua Kelompok Atribut</option>
+            <option value="IDENTITAS">Identitas (Nama, NIPD, JK, NISN, TTL, NIK, KK, Akta)</option>
+            <option value="FISIK">Fisik &amp; Kondisi (BB, TB, Lingkar Kepala, Saudara, Jarak)</option>
+            <option value="BANTUAN">Bantuan &amp; Bank (PIP, Alasan PIP, KIP, KPS, Rekening)</option>
+            <option value="ORTU_WALI">Orang Tua &amp; Wali (Nama, Thn, Didik, Kerja, Hasil, NIK)</option>
+            <option value="ALAMAT_KONTAK">Alamat, Wilayah, Transportasi, HP &amp; Email</option>
+          </select>
+        </label>
+        <input type="text" id="cmpSearch" placeholder="Cari nama / NISN / atribut / nilai..." oninput="renderComparisonTable()" style="width:225px;" />
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="label">Siswa Bulan Awal</div>
+          <div class="value" id="cmpFromCnt">0</div>
+          <div class="sub" id="cmpFromLabel">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Siswa Bulan Akhir</div>
+          <div class="value" id="cmpToCnt">0</div>
+          <div class="sub" id="cmpToLabel">-</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Siswa Masuk</div>
+          <div class="value" id="cmpMasukCnt" style="color:var(--success);">0</div>
+          <div class="sub">Baru muncul di bulan akhir</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Siswa Keluar</div>
+          <div class="value" id="cmpKeluarCnt" style="color:var(--danger);">0</div>
+          <div class="sub">Tidak ada di bulan akhir</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Pindah Rombel</div>
+          <div class="value" id="cmpPindahCnt" style="color:var(--primary-light);">0</div>
+          <div class="sub">Kelas berubah</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Perubahan Atribut</div>
+          <div class="value" id="cmpUbahCnt" style="color:var(--warn);">0</div>
+          <div class="sub">Siswa dengan perubahan kolom</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+        <div style="font-size:0.84rem;color:var(--muted);">Menampilkan <strong id="cmpRowCount">0</strong> baris perubahan/mutasi.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-soft" onclick="copyFilteredNames()">📋 Salin Nama Siswa</button>
+          <button class="btn btn-excel" onclick="exportComparisonExcel()">📥 Unduh Perbandingan (.xlsx)</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:42px;text-align:center;">No</th>
+              <th>Status / Kejadian</th>
+              <th>Nama Siswa</th>
+              <th>NISN</th>
+              <th>L/P</th>
+              <th>Rombel (Awal → Akhir)</th>
+              <th>Rincian Perubahan Semua Atribut</th>
+              <th>Salin</th>
+            </tr>
+          </thead>
+          <tbody id="cmpTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Tren Jumlah Siswa per Bulan (L / P / Total)</h3>
+        <div class="chart-wrap"><canvas id="chartTotalTrend"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Mutasi Masuk vs Keluar per Langkah Bulan</h3>
+        <div class="chart-wrap"><canvas id="chartMutasiTrend"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Rekapitulasi Bulanan &amp; Mutasi Berurutan</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th><th>Periode</th><th>Total</th><th>L</th><th>P</th>
+              <th>Masuk</th><th>Keluar</th><th>Pindah Rombel</th><th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="trendTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const BULAN_NAMES = [
+    '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+  const ACADEMIC_ORDER = [7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5, 6];
+
+  const ALL_WATCHED_ATTRS = [
+    { key: 'nama', label: 'Nama Siswa', group: 'IDENTITAS' },
+    { key: 'nipd', label: 'NIPD', group: 'IDENTITAS' },
+    { key: 'jk', label: 'Jenis Kelamin (JK)', group: 'IDENTITAS' },
+    { key: 'nisn', label: 'NISN', group: 'IDENTITAS' },
+    { key: 'tempat_lahir', label: 'Tempat Lahir', group: 'IDENTITAS' },
+    { key: 'tanggal_lahir', label: 'Tanggal Lahir', group: 'IDENTITAS' },
+    { key: 'nik', label: 'NIK Siswa', group: 'IDENTITAS' },
+    { key: 'agama', label: 'Agama', group: 'IDENTITAS' },
+    { key: 'skhun', label: 'SKHUN', group: 'IDENTITAS' },
+    { key: 'no_un', label: 'No. Peserta UN', group: 'IDENTITAS' },
+    { key: 'no_ijazah', label: 'No. Seri Ijazah', group: 'IDENTITAS' },
+    { key: 'no_akta', label: 'No. Registrasi Akta Lahir', group: 'IDENTITAS' },
+    { key: 'kebutuhan_khusus', label: 'Kebutuhan Khusus', group: 'IDENTITAS' },
+    { key: 'no_kk', label: 'No. KK', group: 'IDENTITAS' },
+    { key: 'alamat', label: 'Alamat', group: 'ALAMAT_KONTAK' },
+    { key: 'rt', label: 'RT', group: 'ALAMAT_KONTAK' },
+    { key: 'rw', label: 'RW', group: 'ALAMAT_KONTAK' },
+    { key: 'dusun', label: 'Dusun', group: 'ALAMAT_KONTAK' },
+    { key: 'kelurahan', label: 'Kelurahan / Desa', group: 'ALAMAT_KONTAK' },
+    { key: 'kecamatan', label: 'Kecamatan', group: 'ALAMAT_KONTAK' },
+    { key: 'kode_pos', label: 'Kode Pos', group: 'ALAMAT_KONTAK' },
+    { key: 'jenis_tinggal', label: 'Jenis Tinggal', group: 'ALAMAT_KONTAK' },
+    { key: 'transportasi', label: 'Alat Transportasi', group: 'ALAMAT_KONTAK' },
+    { key: 'telepon', label: 'Telepon', group: 'ALAMAT_KONTAK' },
+    { key: 'hp', label: 'HP', group: 'ALAMAT_KONTAK' },
+    { key: 'email', label: 'E-Mail', group: 'ALAMAT_KONTAK' },
+    { key: 'sekolah_asal', label: 'Sekolah Asal', group: 'ALAMAT_KONTAK' },
+    { key: 'lintang', label: 'Lintang', group: 'ALAMAT_KONTAK' },
+    { key: 'bujur', label: 'Bujur', group: 'ALAMAT_KONTAK' },
+    { key: 'penerima_kps', label: 'Penerima KPS', group: 'BANTUAN' },
+    { key: 'no_kps', label: 'No. KPS', group: 'BANTUAN' },
+    { key: 'penerima_kip', label: 'Penerima KIP', group: 'BANTUAN' },
+    { key: 'nomor_kip', label: 'Nomor KIP', group: 'BANTUAN' },
+    { key: 'nama_kip', label: 'Nama di KIP', group: 'BANTUAN' },
+    { key: 'nomor_kks', label: 'Nomor KKS', group: 'BANTUAN' },
+    { key: 'bank', label: 'Bank', group: 'BANTUAN' },
+    { key: 'no_rek', label: 'Nomor Rekening Bank', group: 'BANTUAN' },
+    { key: 'rek_atas_nama', label: 'Rekening Atas Nama', group: 'BANTUAN' },
+    { key: 'layak_pip', label: 'Layak PIP', group: 'BANTUAN' },
+    { key: 'alasan_pip', label: 'Alasan Layak PIP', group: 'BANTUAN' },
+    { key: 'ayah_nama', label: 'Nama Ayah', group: 'ORTU_WALI' },
+    { key: 'ayah_thn', label: 'Tahun Lahir Ayah', group: 'ORTU_WALI' },
+    { key: 'ayah_didik', label: 'Pendidikan Ayah', group: 'ORTU_WALI' },
+    { key: 'ayah_pekerjaan', label: 'Pekerjaan Ayah', group: 'ORTU_WALI' },
+    { key: 'ayah_penghasilan', label: 'Penghasilan Ayah', group: 'ORTU_WALI' },
+    { key: 'ayah_nik', label: 'NIK Ayah', group: 'ORTU_WALI' },
+    { key: 'ibu_nama', label: 'Nama Ibu', group: 'ORTU_WALI' },
+    { key: 'ibu_thn', label: 'Tahun Lahir Ibu', group: 'ORTU_WALI' },
+    { key: 'ibu_didik', label: 'Pendidikan Ibu', group: 'ORTU_WALI' },
+    { key: 'ibu_pekerjaan', label: 'Pekerjaan Ibu', group: 'ORTU_WALI' },
+    { key: 'ibu_penghasilan', label: 'Penghasilan Ibu', group: 'ORTU_WALI' },
+    { key: 'ibu_nik', label: 'NIK Ibu', group: 'ORTU_WALI' },
+    { key: 'wali_nama', label: 'Nama Wali', group: 'ORTU_WALI' },
+    { key: 'wali_thn', label: 'Tahun Lahir Wali', group: 'ORTU_WALI' },
+    { key: 'wali_didik', label: 'Pendidikan Wali', group: 'ORTU_WALI' },
+    { key: 'wali_pekerjaan', label: 'Pekerjaan Wali', group: 'ORTU_WALI' },
+    { key: 'wali_penghasilan', label: 'Penghasilan Wali', group: 'ORTU_WALI' },
+    { key: 'wali_nik', label: 'NIK Wali', group: 'ORTU_WALI' },
+    { key: 'status_yatim', label: 'Status Yatim/Piatu', group: 'ORTU_WALI' },
+    { key: 'anak_ke', label: 'Anak ke-berapa', group: 'FISIK' },
+    { key: 'bb', label: 'Berat Badan (kg)', group: 'FISIK' },
+    { key: 'tb', label: 'Tinggi Badan (cm)', group: 'FISIK' },
+    { key: 'lingkar_kepala', label: 'Lingkar Kepala (cm)', group: 'FISIK' },
+    { key: 'jml_saudara', label: 'Jml. Saudara Kandung', group: 'FISIK' },
+    { key: 'jarak_km', label: 'Jarak Rumah ke Sekolah (KM)', group: 'FISIK' }
+  ];
+
+  const COLUMNS = [
+    { key: 'nama', label: 'Nama Siswa', checked: true },
+    { key: 'nipd', label: 'NIPD', checked: false },
+    { key: 'nisn', label: 'NISN', checked: false },
+    { key: 'jk', label: 'L/P', checked: true },
+    { key: 'rombel', label: 'Kelas / Rombel', checked: true },
+    { key: 'ttl', label: 'Tempat, Tanggal Lahir (TTL)', checked: true },
+    { key: 'usia_text', label: 'Usia (Thn & Bln)', checked: false },
+    { key: 'nik', label: 'NIK Siswa', checked: true },
+    { key: 'no_kk', label: 'Nomor KK', checked: false },
+    { key: 'no_akta', label: 'No. Akta Lahir', checked: false },
+    { key: 'hp', label: 'No. HP / Telepon', checked: false },
+    { key: 'email', label: 'E-Mail', checked: false },
+    { key: 'alamat_lengkap', label: 'Alamat Lengkap', checked: false },
+    { key: 'kelurahan', label: 'Desa / Kelurahan', checked: false },
+    { key: 'status_yatim', label: 'Status Yatim / Piatu', checked: false },
+    { key: 'ayah_nama', label: 'Nama Ayah', checked: false },
+    { key: 'ayah_pekerjaan', label: 'Pekerjaan Ayah', checked: false },
+    { key: 'ibu_nama', label: 'Nama Ibu', checked: false },
+    { key: 'ibu_pekerjaan', label: 'Pekerjaan Ibu', checked: false },
+    { key: 'wali_nama', label: 'Nama Wali', checked: false },
+    { key: 'transportasi', label: 'Alat Transportasi', checked: false },
+    { key: 'penerima_kip', label: 'Penerima KIP', checked: false },
+    { key: 'layak_pip', label: 'Layak PIP (Usulan)', checked: false },
+    { key: 'sekolah_asal', label: 'Sekolah Asal (SMP)', checked: false },
+    { key: 'bb_tb', label: 'BB / TB (kg/cm)', checked: false }
+  ];
+
+  let ageRefDate = new Date('2026-10-21T00:00:00');
+  let activeFileName = 'contoh_sman1_pamsel.xlsx';
+  let charts = {};
+  let currentAuditFindings = [];
+  let selectedAuditRule = 'ALL';
+  let snapshots = [];
+  let currentDiffRows = [];
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+  }
+
+  function copyText(text, label = 'Teks') {
+    if (!text) return showToast(`${label} kosong`);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(String(text))
+        .then(() => showToast(`Disalin: ${String(text).slice(0, 42)}`))
+        .catch(() => fallbackCopy(String(text)));
+    } else {
+      fallbackCopy(String(text));
+    }
+  }
+
+  function fallbackCopy(str) {
+    const ta = document.createElement('textarea');
+    ta.value = str; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    showToast(`Disalin: ${str.slice(0, 42)}`);
+  }
+
+  function parseBirthParts(tglStr) {
+    if (!tglStr) return { year: null, month: null, day: null };
+    const clean = String(tglStr).trim().split(' ')[0];
+    const parts = clean.split('-');
+    if (parts.length !== 3) return { year: null, month: null, day: null };
+    const y = Number(parts[0]), m = Number(parts[1]), d = Number(parts[2]);
+    if (!y || !m || !d) return { year: null, month: null, day: null };
+    return { year: y, month: m, day: d };
+  }
+
+  function computeAge(tglStr) {
+    const p = parseBirthParts(tglStr);
+    if (!p.year) return { text: '-', years: null };
+    const birth = new Date(p.year, p.month - 1, p.day);
+    if (isNaN(birth.getTime())) return { text: '-', years: null };
+    let years = ageRefDate.getFullYear() - birth.getFullYear();
+    let months = ageRefDate.getMonth() - birth.getMonth();
+    if (ageRefDate.getDate() < birth.getDate()) months--;
+    if (months < 0) { years--; months += 12; }
+    const exactYears = (ageRefDate - birth) / (1000 * 60 * 60 * 24 * 365.25);
+    return { text: `${years} th ${months} bln`, years: exactYears };
+  }
+
+  function detectYatimStatus(ayahPek, ibuPek) {
+    const a = /meninggal|alm|wafat/i.test(String(ayahPek || ''));
+    const b = /meninggal|alm|wafat/i.test(String(ibuPek || ''));
+    if (a && b) return 'Yatim Piatu';
+    if (a) return 'Yatim';
+    if (b) return 'Piatu';
+    return 'Orang Tua Lengkap';
+  }
+
+  function normVal(v) {
+    if (v === null || v === undefined) return '';
+    return String(v).replace(/\s+/g, ' ').trim();
+  }
+
+  function enrichStudent(raw) {
+    const ageObj = computeAge(raw.tanggal_lahir);
+    const bParts = parseBirthParts(raw.tanggal_lahir);
+    const statusYatim = detectYatimStatus(raw.ayah_pekerjaan, raw.ibu_pekerjaan);
+    const key = normVal(raw.nisn) || normVal(raw.nik) || normVal(raw.nipd) || `${normVal(raw.nama).toLowerCase()}|${normVal(raw.tanggal_lahir)}`;
+    return {
+      ...raw,
+      key,
+      usia_text: ageObj.text,
+      usia_tahun: ageObj.years,
+      b_month: bParts.month,
+      b_day: bParts.day,
+      status_yatim: statusYatim
+    };
+  }
+
+  function parseRowsToStudents(rows) {
+    const list = [];
+    for (let i = 6; i < rows.length; i++) {
+      const r = rows[i];
+      const nama = normVal(r[1]);
+      if (!nama) continue;
+
+      const tmp = normVal(r[5]);
+      let tgl = normVal(r[6]);
+      if (tgl.includes(' ')) tgl = tgl.split(' ')[0];
+      const ttl = (tmp && tgl) ? `${tmp}, ${tgl}` : (tmp || tgl);
+
+      const telp = normVal(r[18]);
+      const hp = normVal(r[19]);
+      const kontak = (hp && telp && hp !== telp) ? `${hp} / ${telp}` : (hp || telp);
+
+      const kelRaw = normVal(r[13]);
+      const kelNorm = kelRaw.replace(/Desa\/Kel\.\s*/i, '').replace(/DESA\s*/i, '').trim()
+        .toLowerCase().replace(/\b\w/g, c => c.toUpperCase()) || 'Tidak Tercatat';
+
+      const almt = normVal(r[9]);
+      const rt = normVal(r[10]);
+      const rw = normVal(r[11]);
+      const dusun = normVal(r[12]);
+      const rtrw = (rt || rw) ? `RT ${rt}/RW ${rw}` : '';
+      const alamatLengkap = [almt, rtrw, kelNorm].filter(Boolean).join(', ');
+
+      const sekRaw = normVal(r[56]);
+      const sekNorm = sekRaw.toUpperCase().replace(/^SMPN\s+/, 'SMP NEGERI ').trim() || 'Tidak Tercatat';
+
+      const rombel = normVal(r[42]);
+      const tingkat = rombel ? rombel.split(' ')[0] : 'Lainnya';
+      const bbRaw = normVal(r[61]);
+      const tbRaw = normVal(r[62]);
+      const bbNum = bbRaw !== '' && !isNaN(Number(bbRaw)) ? Number(bbRaw) : null;
+      const tbNum = tbRaw !== '' && !isNaN(Number(tbRaw)) ? Number(tbRaw) : null;
+
+      list.push(enrichStudent({
+        nama,
+        nipd: normVal(r[2]),
+        jk: normVal(r[3]),
+        nisn: normVal(r[4]),
+        tempat_lahir: tmp,
+        tanggal_lahir: tgl,
+        ttl,
+        nik: normVal(r[7]),
+        agama: normVal(r[8]),
+        alamat: almt,
+        rt, rw, dusun,
+        kelurahan: kelNorm,
+        kecamatan: normVal(r[14]),
+        kode_pos: normVal(r[15]),
+        jenis_tinggal: normVal(r[16]),
+        transportasi: normVal(r[17]),
+        telepon: telp, hp,
+        email: normVal(r[20]),
+        skhun: normVal(r[21]),
+        penerima_kps: normVal(r[22]),
+        no_kps: normVal(r[23]),
+        ayah_nama: normVal(r[24]), ayah_thn: normVal(r[25]), ayah_didik: normVal(r[26]),
+        ayah_pekerjaan: normVal(r[27]), ayah_penghasilan: normVal(r[28]), ayah_nik: normVal(r[29]),
+        ibu_nama: normVal(r[30]), ibu_thn: normVal(r[31]), ibu_didik: normVal(r[32]),
+        ibu_pekerjaan: normVal(r[33]), ibu_penghasilan: normVal(r[34]), ibu_nik: normVal(r[35]),
+        wali_nama: normVal(r[36]), wali_thn: normVal(r[37]), wali_didik: normVal(r[38]),
+        wali_pekerjaan: normVal(r[39]), wali_penghasilan: normVal(r[40]), wali_nik: normVal(r[41]),
+        rombel, tingkat,
+        no_un: normVal(r[43]), no_ijazah: normVal(r[44]),
+        penerima_kip: normVal(r[45]), nomor_kip: normVal(r[46]), nama_kip: normVal(r[47]),
+        nomor_kks: normVal(r[48]), no_akta: normVal(r[49]),
+        bank: normVal(r[50]), no_rek: normVal(r[51]), rek_atas_nama: normVal(r[52]),
+        layak_pip: normVal(r[53]), alasan_pip: normVal(r[54]), kebutuhan_khusus: normVal(r[55]),
+        sekolah_asal: sekRaw, sekolah_asal_norm: sekNorm,
+        anak_ke: normVal(r[57]), lintang: normVal(r[58]), bujur: normVal(r[59]),
+        no_kk: normVal(r[60]),
+        bb: bbRaw, tb: tbRaw, bb_num: bbNum, tb_num: tbNum,
+        bb_tb: (bbNum !== null || tbNum !== null) ? `${bbNum ?? '-'} kg / ${tbNum ?? '-'} cm` : '-',
+        lingkar_kepala: normVal(r[63]), jml_saudara: normVal(r[64]), jarak_km: normVal(r[65])
+      }));
+    }
+    return list;
+  }
+
+  let students = [
+    enrichStudent({
+      nama: "ABDUL GHANI", nipd: "24.033", jk: "L", nisn: "0082549340",
+      tempat_lahir: "Kotabaru", tanggal_lahir: "2008-06-15", ttl: "Kotabaru, 2008-06-15",
+      nik: "6302111506080001", no_kk: "6302110409700009", no_akta: "6302-LT-04072014-0006",
+      rombel: "XII B", tingkat: "XII", agama: "Islam", hp: "082252459170",
+      email: "abdul.ghaani11@sma.belajar.id", kelurahan: "Sukadana",
+      alamat_lengkap: "JL. KARYA PEMBANGUNAN, RT 7/RW 5, Sukadana",
+      jenis_tinggal: "Bersama orang tua", transportasi: "Jalan kaki",
+      ayah_nama: "MAHSYAR", ayah_pekerjaan: "Petani", ayah_nik: "6302110107540011",
+      ibu_nama: "RABISAH", ibu_pekerjaan: "Tidak bekerja", ibu_nik: "6302114107760076",
+      wali_nama: "-", penerima_kip: "Tidak", no_rek: "", layak_pip: "Ya",
+      sekolah_asal: "SMP NEGERI 2 PAMUKAN SELATAN", sekolah_asal_norm: "SMP NEGERI 2 PAMUKAN SELATAN",
+      bb: "40", tb: "164", bb_num: 40, tb_num: 164, bb_tb: "40 kg / 164 cm"
+    }),
+    enrichStudent({
+      nama: "ABDUL MUIN", nipd: "26.001", jk: "L", nisn: "0119576786",
+      tempat_lahir: "KOTABARU", tanggal_lahir: "2011-03-15", ttl: "KOTABARU, 2011-03-15",
+      nik: "6302111503110002", no_kk: "6302111101100001", no_akta: "6302-LT-21042012-0011",
+      rombel: "X A", tingkat: "X", agama: "Islam", hp: "081348718827",
+      email: "abdulmuin34@gmail.com", kelurahan: "Tanjung Samalantakan",
+      alamat_lengkap: "TANJUNG SAMALANTAKAN, RT 3/RW 1, Tanjung Samalantakan",
+      jenis_tinggal: "Bersama orang tua", transportasi: "Jalan kaki",
+      ayah_nama: "SUPIANDI", ayah_pekerjaan: "Wiraswasta", ayah_nik: "6302110705850004",
+      ibu_nama: "SYARIFAH MARYAM", ibu_pekerjaan: "PNS/TNI/Polri", ibu_nik: "6302114204770005",
+      wali_nama: "-", penerima_kip: "Tidak", no_rek: "", layak_pip: "Tidak",
+      sekolah_asal: "SMPN 1 Pamukan Selatan", sekolah_asal_norm: "SMP NEGERI 1 PAMUKAN SELATAN",
+      bb: "90", tb: "161", bb_num: 90, tb_num: 161, bb_tb: "90 kg / 161 cm"
+    }),
+    enrichStudent({
+      nama: "ADAWIAH", nipd: "25.034", jk: "P", nisn: "0091011487",
+      tempat_lahir: "TALUSI", tanggal_lahir: "2009-05-05", ttl: "TALUSI, 2009-05-05",
+      nik: "6302114505090001", no_kk: "6302112805070001", no_akta: "6302-LT-07012014-0124",
+      rombel: "XI B", tingkat: "XI", agama: "Islam", hp: "081347159844",
+      email: "adawiah01@smp.belajar.id", kelurahan: "Talusi",
+      alamat_lengkap: "BARAK SAWIT, RT 3/RW 2, Talusi",
+      jenis_tinggal: "Bersama orang tua", transportasi: "Sepeda motor",
+      ayah_nama: "MULIADI", ayah_pekerjaan: "Karyawan Swasta", ayah_nik: "6302111205700001",
+      ibu_nama: "HATMAWATI", ibu_pekerjaan: "Tidak bekerja", ibu_nik: "6302115004780001",
+      wali_nama: "-", penerima_kip: "Tidak", no_rek: "", layak_pip: "Tidak",
+      sekolah_asal: "SMP NEGERI 2 PAMUKAN SELATAN", sekolah_asal_norm: "SMP NEGERI 2 PAMUKAN SELATAN",
+      bb: "45", tb: "156", bb_num: 45, tb_num: 156, bb_tb: "45 kg / 156 cm"
+    })
+  ];
+
+  document.getElementById('singleExcelInput').addEventListener('change', async function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+
+    const infoRow = String(rows[3]?.[0] || '');
+    const dateMatch = infoRow.match(/(\d{4}-\d{2}-\d{2})/);
+    if (dateMatch) ageRefDate = new Date(dateMatch[1] + 'T00:00:00');
+
+    const parsed = parseRowsToStudents(rows);
+    if (parsed.length > 0) {
+      students = parsed;
+      activeFileName = file.name;
+      document.getElementById('statusNotice').innerHTML =
+        `✅ Memuat <strong>${students.length} siswa</strong> dari file aktif <em>${file.name}</em>.`;
+      document.getElementById('statusNotice').style.background = '#dcfce7';
+      document.getElementById('statusNotice').style.borderColor = '#16a34a';
+      document.getElementById('statusNotice').style.color = '#14532d';
+      populateRombelFilter();
+      updateDashboard();
+      renderTable();
+      runAudit();
+    }
+  });
+
+  function inferPeriod(fileName, metaText) {
+    const combined = `${fileName} ${metaText}`.toLowerCase();
+    const monthMap = {
+      jan: 1, januari: 1, feb: 2, februari: 2, mar: 3, maret: 3,
+      apr: 4, april: 4, mei: 5, may: 5, jun: 6, juni: 6,
+      jul: 7, juli: 7, agu: 8, ags: 8, agustus: 8, sep: 9, september: 9,
+      okt: 10, oktober: 10, nov: 11, november: 11, des: 12, desember: 12
+    };
+    let monthNum = null;
+    for (const [k, v] of Object.entries(monthMap)) {
+      if (new RegExp(`(^|[^a-z])${k}([^a-z]|$)`, 'i').test(combined)) {
+        monthNum = v; break;
+      }
+    }
+    let yearNum = null;
+    const dMatch = combined.match(/(20\d{2})-(\d{2})-(\d{2})/);
+    if (dMatch) {
+      yearNum = Number(dMatch[1]);
+      if (!monthNum) monthNum = Number(dMatch[2]);
+    } else {
+      const yMatch = combined.match(/\b(20\d{2})\b/);
+      if (yMatch) yearNum = Number(yMatch[1]);
+    }
+    if (!monthNum) monthNum = 10;
+    const label = yearNum ? `${BULAN_NAMES[monthNum]} ${yearNum}` : `${BULAN_NAMES[monthNum]}`;
+    return { monthNum, yearNum, label };
+  }
+
+  function listToSnapshot(list, fileName, metaText = '') {
+    const { monthNum, yearNum, label } = inferPeriod(fileName, metaText);
+    const map = {};
+    list.forEach(s => { map[s.key] = s; });
+    return {
+      id: `${fileName}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      label, monthNum, yearNum, fileName, studentsList: list, studentsMap: map
+    };
+  }
+
+  document.getElementById('multiExcelInput').addEventListener('change', async function(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    for (const file of files) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+      const list = parseRowsToStudents(rows);
+      const snap = listToSnapshot(list, file.name, String(rows[3]?.[0] || ''));
+      const idx = snapshots.findIndex(x => x.label === snap.label);
+      if (idx >= 0) snapshots[idx] = snap;
+      else snapshots.push(snap);
+    }
+    sortSnapshotsAcademic();
+    showToast(`${files.length} file bulanan dimuat ke Analisis`);
+    e.target.value = '';
+  });
+
+  function addCurrentActiveToSnapshots() {
+    const snap = listToSnapshot(students.map(s => ({ ...s })), activeFileName);
+    const idx = snapshots.findIndex(x => x.label === snap.label);
+    if (idx >= 0) snapshots[idx] = snap;
+    else snapshots.push(snap);
+    sortSnapshotsAcademic();
+    showToast(`Data aktif ditambahkan sebagai ${snap.label}`);
+  }
+
+  function sortSnapshotsAcademic() {
+    snapshots.sort((a, b) => {
+      if (a.yearNum && b.yearNum && a.yearNum !== b.yearNum) return a.yearNum - b.yearNum;
+      const ia = ACADEMIC_ORDER.indexOf(a.monthNum);
+      const ib = ACADEMIC_ORDER.indexOf(b.monthNum);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    refreshAnalysisUI();
+  }
+
+  function removeSnapshot(id) {
+    snapshots = snapshots.filter(s => s.id !== id);
+    refreshAnalysisUI();
+  }
+
+  function clearSnapshots() {
+    snapshots = [];
+    refreshAnalysisUI();
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`tabBtn-${tab}`).classList.add('active');
+    document.getElementById('section-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+    document.getElementById('section-cetak').classList.toggle('hidden', tab !== 'cetak');
+    document.getElementById('section-audit').classList.toggle('hidden', tab !== 'audit');
+    document.getElementById('section-analysis').classList.toggle('hidden', tab !== 'analysis');
+    if (tab === 'analysis') refreshAnalysisUI();
+  }
+
+  // --- CETAK FLEKSIBEL ---
+  function initChecklist() {
+    document.getElementById('checklistContainer').innerHTML = COLUMNS.map((col, idx) => `
+      <label class="chk-item">
+        <input type="checkbox" ${col.checked ? 'checked' : ''} onchange="onColToggle(${idx}, this.checked)" />
+        <span>${col.label}</span>
+      </label>
+    `).join('');
+  }
+
+  function onColToggle(idx, isChecked) {
+    COLUMNS[idx].checked = isChecked;
+    renderTable();
+  }
+
+  function applyPreset(keys) {
+    COLUMNS.forEach(c => c.checked = keys.includes(c.key));
+    initChecklist();
+    renderTable();
+  }
+
+  function toggleAllCols(state) {
+    COLUMNS.forEach(c => c.checked = state);
+    initChecklist();
+    renderTable();
+  }
+
+  function compareRombel(a, b) {
+    const rank = t => ({ 'X': 1, 'XI': 2, 'XII': 3 }[t] ?? 99);
+    const parseR = r => {
+      const clean = normVal(r);
+      const parts = clean.split(/\s+/);
+      return { t: rank(parts[0]), sub: parts.slice(1).join(' '), raw: clean };
+    };
+    const pa = parseR(a), pb = parseR(b);
+    if (pa.t !== pb.t) return pa.t - pb.t;
+    if (pa.sub !== pb.sub) return pa.sub.localeCompare(pb.sub, 'id', { numeric: true });
+    return pa.raw.localeCompare(pb.raw, 'id', { numeric: true });
+  }
+
+  function populateRombelFilter() {
+    const sel = document.getElementById('filterRombel');
+    const rombels = [...new Set(students.map(s => s.rombel).filter(Boolean))].sort(compareRombel);
+    sel.innerHTML = '<option value="">Semua Kelas / Rombel</option>' +
+      rombels.map(r => `<option value="${r}">${r}</option>`).join('');
+  }
+
+  function resetAllFilters() {
+    document.getElementById('filterRombel').value = '';
+    document.getElementById('filterJK').value = '';
+    document.getElementById('filterYatim').value = '';
+    document.getElementById('filterPIP').value = '';
+    document.getElementById('sortBy').value = 'rombel_nama';
+    document.getElementById('searchInput').value = '';
+    renderTable();
+  }
+
+  function sortStudentsList(list, sortMode) {
+    const byNameAsc = (a, b) => normVal(a.nama).localeCompare(normVal(b.nama), 'id', { sensitivity: 'base' });
+    const copy = [...list];
+
+    copy.sort((a, b) => {
+      switch (sortMode) {
+        case 'nama_desc':
+          return byNameAsc(b, a);
+        case 'jk_rombel_nama':
+          return normVal(a.jk).localeCompare(normVal(b.jk), 'id')
+            || compareRombel(a.rombel, b.rombel)
+            || byNameAsc(a, b);
+        case 'pip_nama': {
+          const pRank = v => v === 'Ya' ? 0 : (v === 'Tidak' ? 1 : 2);
+          return (pRank(a.layak_pip) - pRank(b.layak_pip))
+            || compareRombel(a.rombel, b.rombel)
+            || byNameAsc(a, b);
+        }
+        case 'nisn_asc':
+          return normVal(a.nisn).localeCompare(normVal(b.nisn), 'id', { numeric: true }) || byNameAsc(a, b);
+        case 'nik_asc':
+          return normVal(a.nik).localeCompare(normVal(b.nik), 'id', { numeric: true }) || byNameAsc(a, b);
+        case 'nipd_asc':
+          return normVal(a.nipd).localeCompare(normVal(b.nipd), 'id', { numeric: true }) || byNameAsc(a, b);
+        case 'usia_asc':
+          return (a.usia_tahun ?? 999) - (b.usia_tahun ?? 999) || byNameAsc(a, b);
+        case 'usia_desc':
+          return (b.usia_tahun ?? -1) - (a.usia_tahun ?? -1) || byNameAsc(a, b);
+        case 'nama_asc':
+          return byNameAsc(a, b);
+        case 'rombel_nama':
+        default:
+          return compareRombel(a.rombel, b.rombel) || byNameAsc(a, b);
+      }
+    });
+    return copy;
+  }
+
+  function getFilteredStudents() {
+    const fRombel = document.getElementById('filterRombel').value;
+    const fJK = document.getElementById('filterJK').value;
+    const fYatim = document.getElementById('filterYatim').value;
+    const fPIP = document.getElementById('filterPIP').value;
+    const sortMode = document.getElementById('sortBy')?.value || 'rombel_nama';
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+
+    const filtered = students.filter(s => {
+      if (fRombel && s.rombel !== fRombel) return false;
+      if (fJK && s.jk !== fJK) return false;
+      if (fYatim) {
+        if (fYatim === 'Yatim / Piatu / Yatim Piatu') {
+          if (!['Yatim', 'Piatu', 'Yatim Piatu'].includes(s.status_yatim)) return false;
+        } else if (s.status_yatim !== fYatim) return false;
+      }
+      if (fPIP && s.layak_pip !== fPIP) return false;
+      if (q) {
+        const hay = `${s.nama} ${s.nisn} ${s.nik} ${s.kelurahan} ${s.transportasi} ${s.sekolah_asal_norm} ${s.status_yatim}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    return sortStudentsList(filtered, sortMode);
+  }
+
+  function renderTable() {
+    const activeCols = COLUMNS.filter(c => c.checked);
+    const data = getFilteredStudents();
+    document.getElementById('rowCount').textContent = data.length;
+
+    document.getElementById('tableHead').innerHTML =
+      `<tr><th style="width:42px;text-align:center;">No</th>` +
+      activeCols.map(c => `<th>${c.label}</th>`).join('') + `</tr>`;
+
+    document.getElementById('tableBody').innerHTML = data.map((s, idx) => {
+      const cells = activeCols.map(c => {
+        let val = s[c.key] || '-';
+        if (c.key === 'status_yatim') {
+          if (val === 'Yatim') val = `<span class="badge badge-yatim">Yatim</span>`;
+          else if (val === 'Piatu') val = `<span class="badge badge-piatu">Piatu</span>`;
+          else if (val === 'Yatim Piatu') val = `<span class="badge badge-yp">Yatim Piatu</span>`;
+        }
+        return `<td>${val}</td>`;
+      }).join('');
+      return `<tr><td style="text-align:center;">${idx + 1}</td>${cells}</tr>`;
+    }).join('');
+  }
+
+  function updatePrintTitle() {
+    document.getElementById('printTitleDisplay').textContent = document.getElementById('customTitle').value;
+  }
+
+  function exportFilteredExcel() {
+    const activeCols = COLUMNS.filter(c => c.checked);
+    const data = getFilteredStudents().map((s, i) => {
+      const row = { No: i + 1 };
+      activeCols.forEach(c => { row[c.label] = s[c.key] || ''; });
+      return row;
+    });
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Data Siswa');
+    XLSX.writeFile(wb, 'Cetak_Data_Siswa_SMAN1_Pamukan_Selatan.xlsx');
+  }
+
+  // --- AUDIT DATA ---
+  function resetThresholds() {
+    document.getElementById('tbMin').value = 120; document.getElementById('tbMax').value = 210;
+    document.getElementById('bbMin').value = 30;  document.getElementById('bbMax').value = 150;
+    document.getElementById('ageMin').value = 14; document.getElementById('ageMax').value = 20;
+    runAudit();
+  }
+
+  function runAudit() {
+    const tbMin = Number(document.getElementById('tbMin').value) || 120;
+    const tbMax = Number(document.getElementById('tbMax').value) || 210;
+    const bbMin = Number(document.getElementById('bbMin').value) || 30;
+    const bbMax = Number(document.getElementById('bbMax').value) || 150;
+    const ageMin = Number(document.getElementById('ageMin').value) || 14;
+    const ageMax = Number(document.getElementById('ageMax').value) || 20;
+
+    const nikFreq = {}, nisnFreq = {};
+    students.forEach(s => {
+      if (s.nik) nikFreq[s.nik] = (nikFreq[s.nik] || 0) + 1;
+      if (s.nisn) nisnFreq[s.nisn] = (nisnFreq[s.nisn] || 0) + 1;
+    });
+
+    const completenessRules = [
+      { id: 'empty_hp', title: 'No. HP / Telepon Kosong', desc: 'Kontak siswa belum terisi', check: s => !s.hp },
+      { id: 'empty_email', title: 'E-Mail Kosong', desc: 'Email siswa belum terisi', check: s => !s.email },
+      { id: 'empty_kk', title: 'Nomor KK Kosong', desc: 'Nomor KK belum terisi', check: s => !s.no_kk },
+      { id: 'empty_akta', title: 'No. Akta Lahir Kosong', desc: 'No. akta lahir belum terisi', check: s => !s.no_akta },
+      { id: 'empty_nik_ayah', title: 'NIK Ayah Kosong', desc: 'NIK Ayah belum terisi', check: s => !s.ayah_nik },
+      { id: 'empty_nik_ibu', title: 'NIK Ibu Kosong', desc: 'NIK Ibu belum terisi', check: s => !s.ibu_nik },
+      { id: 'empty_nik_nisn', title: 'NIK / NISN Kosong', desc: 'NIK atau NISN kosong', check: s => !s.nik || !s.nisn }
+    ];
+
+    const validityRules = [
+      {
+        id: 'bad_tb', title: 'Tinggi Badan Tidak Wajar', desc: `Di luar ${tbMin}–${tbMax} cm atau kosong`,
+        val: s => s.tb_num === null ? 'Kosong' : `${s.tb_num} cm`,
+        check: s => s.tb_num === null || s.tb_num < tbMin || s.tb_num > tbMax
+      },
+      {
+        id: 'bad_bb', title: 'Berat Badan Tidak Wajar', desc: `Di luar ${bbMin}–${bbMax} kg atau kosong`,
+        val: s => s.bb_num === null ? 'Kosong' : `${s.bb_num} kg`,
+        check: s => s.bb_num === null || s.bb_num < bbMin || s.bb_num > bbMax
+      },
+      {
+        id: 'bad_bmi', title: 'IMT / Proporsi BB-TB Ekstrem', desc: 'IMT < 14 atau > 33',
+        val: s => (!s.bb_num || !s.tb_num) ? '-' : `IMT ${(s.bb_num / Math.pow(s.tb_num / 100, 2)).toFixed(1)} (${s.bb_num}kg, ${s.tb_num}cm)`,
+        check: s => {
+          if (!s.bb_num || !s.tb_num) return false;
+          const bmi = s.bb_num / Math.pow(s.tb_num / 100, 2);
+          return bmi < 14 || bmi > 33;
+        }
+      },
+      {
+        id: 'bad_age', title: 'Usia di Luar Rentang SMA', desc: `Usia < ${ageMin} th atau > ${ageMax} th`,
+        val: s => `${s.usia_text} (${s.tanggal_lahir || '-'})`,
+        check: s => s.usia_tahun !== null && (s.usia_tahun < ageMin || s.usia_tahun > ageMax)
+      },
+      {
+        id: 'bad_nik_nisn', title: 'NIK / NISN Ganjil atau Ganda', desc: 'Bukan 16/10 digit atau duplikat',
+        val: s => `NIK: ${s.nik || '-'} | NISN: ${s.nisn || '-'}`,
+        check: s => (s.nik && (s.nik.length !== 16 || nikFreq[s.nik] > 1)) ||
+                   (s.nisn && (s.nisn.length !== 10 || nisnFreq[s.nisn] > 1))
+      },
+      {
+        id: 'bad_contact', title: 'Format Email / HP Janggal', desc: 'Email tidak valid atau HP <10/>14 digit',
+        val: s => `HP: ${s.hp || '-'} | Email: ${s.email || '-'}`,
+        check: s => {
+          const emailBad = s.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email);
+          const digits = (s.hp || '').replace(/\D/g, '');
+          const hpBad = s.hp && (digits.length < 10 || digits.length > 14);
+          return emailBad || hpBad;
+        }
+      },
+      {
+        id: 'bad_ortu_label', title: 'Nama Ortu Placeholder', desc: 'Berisi "TIDAK DI ISI" / "-"',
+        val: s => `Ayah: ${s.ayah_nama || '-'} | Ibu: ${s.ibu_nama || '-'}`,
+        check: s => /tidak di isi|^-$|^kosong$/i.test(String(s.ayah_nama || '').trim()) ||
+                   /tidak di isi|^-$|^kosong$/i.test(String(s.ibu_nama || '').trim())
+      }
+    ];
+
+    const findings = [], compCounts = {}, valCounts = {};
+    completenessRules.forEach(rule => {
+      const m = students.filter(rule.check);
+      compCounts[rule.id] = m.length;
+      m.forEach(s => findings.push({
+        ruleId: rule.id, nama: s.nama, nisn: s.nisn || '', nik: s.nik || '',
+        rombel: s.rombel || '-', kategori: 'Kelengkapan', catatan: rule.title, nilai: '(Kosong)'
+      }));
+    });
+    validityRules.forEach(rule => {
+      const m = students.filter(rule.check);
+      valCounts[rule.id] = m.length;
+      m.forEach(s => findings.push({
+        ruleId: rule.id, nama: s.nama, nisn: s.nisn || '', nik: s.nik || '',
+        rombel: s.rombel || '-', kategori: 'Validitas', catatan: rule.title, nilai: rule.val(s)
+      }));
+    });
+
+    currentAuditFindings = findings;
+
+    document.getElementById('completenessCards').innerHTML = completenessRules.map(r => {
+      const cnt = compCounts[r.id];
+      const cls = cnt === 0 ? 'cnt-ok' : (cnt > 20 ? 'cnt-bad' : 'cnt-warn');
+      return `<div class="audit-rule-card ${selectedAuditRule === r.id ? 'active' : ''}" onclick="selectAuditRule('${r.id}', '${r.title.replace(/'/g, "\\'")}')">
+        <div class="r-title">${r.title}</div><div class="r-desc">${r.desc}</div>
+        <div class="r-cnt ${cls}">${cnt} siswa</div>
+      </div>`;
+    }).join('');
+
+    document.getElementById('validityCards').innerHTML = validityRules.map(r => {
+      const cnt = valCounts[r.id];
+      const cls = cnt === 0 ? 'cnt-ok' : 'cnt-bad';
+      return `<div class="audit-rule-card ${selectedAuditRule === r.id ? 'active' : ''}" onclick="selectAuditRule('${r.id}', '${r.title.replace(/'/g, "\\'")}')">
+        <div class="r-title">${r.title}</div><div class="r-desc">${r.desc}</div>
+        <div class="r-cnt ${cls}">${cnt} siswa</div>
+      </div>`;
+    }).join('');
+
+    renderAuditTable();
+  }
+
+  function selectAuditRule(ruleId, title = '') {
+    selectedAuditRule = ruleId;
+    document.getElementById('auditFilterLabel').textContent =
+      ruleId === 'ALL' ? 'Menampilkan: Semua Temuan Audit' : `Menampilkan: ${title}`;
+    runAudit();
+  }
+
+  function getActiveAuditRows() {
+    return selectedAuditRule === 'ALL' ? currentAuditFindings : currentAuditFindings.filter(f => f.ruleId === selectedAuditRule);
+  }
+
+  function copyAllAuditNames() {
+    const names = [...new Set(getActiveAuditRows().map(r => r.nama).filter(Boolean))];
+    if (!names.length) return showToast('Tidak ada nama untuk disalin');
+    copyText(names.join('\n'), 'Daftar Nama');
+    showToast(`Menyalin ${names.length} nama siswa`);
+  }
+
+  function renderAuditTable() {
+    const rows = getActiveAuditRows();
+    const tbody = document.getElementById('auditTableBody');
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#15803d;font-weight:600;">Tidak ada temuan anomali pada kriteria ini.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map((r, i) => {
+      const bdg = r.kategori === 'Kelengkapan'
+        ? `<span class="badge badge-warn">Kelengkapan</span>`
+        : `<span class="badge badge-bad">Validitas</span>`;
+      return `<tr>
+        <td style="text-align:center;">${i + 1}</td>
+        <td><strong>${r.nama}</strong></td>
+        <td>${r.rombel}</td>
+        <td>${bdg}</td>
+        <td>${r.catatan}</td>
+        <td>${r.nilai}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn-copy" onclick="copyText('${r.nama.replace(/'/g, "\\'")}', 'Nama')">Salin Nama</button>
+          <button class="btn-copy" onclick="copyText('${r.nisn.replace(/'/g, "\\'")}', 'NISN')">NISN</button>
+          <button class="btn-copy" onclick="copyText('${r.nik.replace(/'/g, "\\'")}', 'NIK')">NIK</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function exportAuditExcel() {
+    const rows = getActiveAuditRows().map((r, i) => ({
+      No: i + 1, Nama: r.nama, NISN: r.nisn, NIK: r.nik, Kelas: r.rombel,
+      Kategori: r.kategori, Temuan: r.catatan, Nilai_Saat_Ini: r.nilai
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Audit Dapodik');
+    XLSX.writeFile(wb, 'Audit_Data_Dapodik_SMAN1_Pamukan_Selatan.xlsx');
+  }
+
+  // --- ULANG TAHUN & DASHBOARD ---
+  function initBirthdayMonth() {
+    document.getElementById('bdayMonthSelect').value = String(new Date().getMonth() + 1);
+  }
+
+  function renderBirthdays() {
+    const m = Number(document.getElementById('bdayMonthSelect').value);
+    const namaBln = BULAN_NAMES[m] || '';
+    const matches = students.filter(s => s.b_month === m)
+      .sort((a, b) => (a.b_day || 0) - (b.b_day || 0) || a.nama.localeCompare(b.nama));
+
+    document.getElementById('bdaySummaryText').textContent =
+      `Bulan ${namaBln}: terdapat ${matches.length} siswa berulang tahun.`;
+
+    document.getElementById('bdayListContainer').innerHTML = matches.length
+      ? matches.map(s => `<div class="bday-item">
+          <div class="b-name">${s.nama}</div>
+          <div class="b-meta">Kelas: <strong>${s.rombel || '-'}</strong> • ${String(s.b_day || '').padStart(2, '0')} ${namaBln} (${s.tanggal_lahir || '-'})</div>
+        </div>`).join('')
+      : `<div style="font-size:0.84rem;color:var(--muted);">Tidak ada siswa berulang tahun pada bulan ${namaBln}.</div>`;
+  }
+
+  function groupStatsBy(arr, key) {
+    return arr.reduce((acc, item) => {
+      const k = item[key] || 'Tidak Tercatat';
+      if (!acc[k]) acc[k] = { total: 0, L: 0, P: 0 };
+      acc[k].total += 1;
+      if (item.jk === 'L') acc[k].L += 1;
+      else if (item.jk === 'P') acc[k].P += 1;
+      return acc;
+    }, {});
+  }
+
+  function createGenderTooltip(statsList) {
+    return {
+      backgroundColor: 'rgba(15, 23, 42, 0.94)', padding: 12,
+      titleFont: { size: 13, weight: 'bold' }, bodyFont: { size: 12 },
+      callbacks: {
+        label: function(ctx) {
+          const stat = statsList[ctx.dataIndex];
+          if (!stat) return `${ctx.dataset.label || ''}: ${ctx.raw} siswa`;
+          const pctL = stat.total ? ((stat.L / stat.total) * 100).toFixed(1) : 0;
+          const pctP = stat.total ? ((stat.P / stat.total) * 100).toFixed(1) : 0;
+          return [
+            ` Total Siswa  : ${stat.total} siswa`,
+            ` Laki-laki (L) : ${stat.L} siswa (${pctL}%)`,
+            ` Perempuan (P): ${stat.P} siswa (${pctP}%)`
+          ];
+        }
+      }
+    };
+  }
+
+  function goToPrintWithFilter({ rombel = null, jk = null, pip = null, search = null }) {
+    resetAllFilters();
+    if (rombel !== null) document.getElementById('filterRombel').value = rombel;
+    if (jk !== null) document.getElementById('filterJK').value = jk;
+    if (pip !== null) document.getElementById('filterPIP').value = pip;
+    if (search !== null) document.getElementById('searchInput').value = search;
+    renderTable();
+    switchTab('cetak');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderChart(id, type, labels, datasets, extraOpts = {}, onClickHandler = null) {
+    if (charts[id]) charts[id].destroy();
+    const ctx = document.getElementById(id).getContext('2d');
+    const { plugins: extraPlugins, ...restOpts } = extraOpts;
+    charts[id] = new Chart(ctx, {
+      type,
+      data: { labels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        onClick: function(evt, elements) {
+          if (!onClickHandler || !elements || !elements.length) return;
+          const el = elements[0];
+          onClickHandler(el.index, el.datasetIndex, labels[el.index]);
+        },
+        plugins: { legend: { position: 'bottom' }, ...(extraPlugins || {}) },
+        ...restOpts
+      }
+    });
+  }
+
+  function updateDashboard() {
+    const total = students.length;
+    const laki = students.filter(s => s.jk === 'L').length;
+    const peremp = students.filter(s => s.jk === 'P').length;
+    const yatimCnt = students.filter(s => s.status_yatim === 'Yatim').length;
+    const piatuCnt = students.filter(s => s.status_yatim === 'Piatu').length;
+    const ypCnt = students.filter(s => s.status_yatim === 'Yatim Piatu').length;
+    const pipYa = students.filter(s => s.layak_pip === 'Ya').length;
+    const kipYa = students.filter(s => s.penerima_kip === 'Ya').length;
+
+    document.getElementById('kpiTotal').textContent = total;
+    document.getElementById('kpiL').textContent = laki;
+    document.getElementById('kpiLPct').textContent = total ? `${((laki/total)*100).toFixed(1)}% dari total siswa` : '-';
+    document.getElementById('kpiP').textContent = peremp;
+    document.getElementById('kpiPPct').textContent = total ? `${((peremp/total)*100).toFixed(1)}% dari total siswa` : '-';
+    document.getElementById('kpiYatim').textContent = yatimCnt + piatuCnt + ypCnt;
+    document.getElementById('kpiYatimSub').textContent = `Yatim: ${yatimCnt} | Piatu: ${piatuCnt} | Yatim Piatu: ${ypCnt}`;
+    document.getElementById('kpiPip').textContent = pipYa;
+    document.getElementById('kpiKip').textContent = `Penerima KIP Aktif: ${kipYa} siswa`;
+
+    const rombelMap = groupStatsBy(students, 'rombel');
+    const rombelKeys = Object.keys(rombelMap).sort(compareRombel);
+    const rombelStats = rombelKeys.map(k => rombelMap[k]);
+    renderChart('chartRombel', 'bar', rombelKeys, [{
+      label: 'Jumlah Siswa', data: rombelStats.map(s => s.total), backgroundColor: '#2563eb', borderRadius: 6
+    }], { plugins: { tooltip: createGenderTooltip(rombelStats) } }, (idx, dsIdx, label) => goToPrintWithFilter({ rombel: label }));
+
+    const tingkats = ['X', 'XI', 'XII'];
+    const tingkatStats = tingkats.map(t => {
+      const l = students.filter(s => s.tingkat === t && s.jk === 'L').length;
+      const p = students.filter(s => s.tingkat === t && s.jk === 'P').length;
+      return { total: l + p, L: l, P: p };
+    });
+    renderChart('chartGender', 'bar', tingkats, [
+      { label: 'Laki-laki', data: tingkatStats.map(s => s.L), backgroundColor: '#0284c7', borderRadius: 4 },
+      { label: 'Perempuan', data: tingkatStats.map(s => s.P), backgroundColor: '#ec4899', borderRadius: 4 }
+    ], {
+      plugins: {
+        tooltip: {
+          backgroundColor: 'rgba(15, 23, 42, 0.94)', padding: 12,
+          callbacks: {
+            title: items => `Tingkat Kelas ${items[0].label}`,
+            label: ctx => {
+              const stat = tingkatStats[ctx.dataIndex];
+              const pct = stat.total ? ((ctx.raw / stat.total) * 100).toFixed(1) : 0;
+              return ` ${ctx.dataset.label}: ${ctx.raw} siswa (${pct}%)`;
+            },
+            afterBody: items => [`────────────────────`, ` Total Kelas ${items[0].label}: ${tingkatStats[items[0].dataIndex].total} siswa`]
+          }
+        }
+      }
+    }, (idx, dsIdx) => goToPrintWithFilter({ jk: dsIdx === 0 ? 'L' : 'P' }));
+
+    const desaMap = groupStatsBy(students, 'kelurahan');
+    const desaSorted = Object.entries(desaMap).sort((a,b) => b[1].total - a[1].total).slice(0, 7);
+    const desaStats = desaSorted.map(x => x[1]);
+    renderChart('chartDesa', 'bar', desaSorted.map(x => x[0]), [{
+      label: 'Siswa', data: desaStats.map(s => s.total), backgroundColor: '#0d9488', borderRadius: 5
+    }], { indexAxis: 'y', plugins: { tooltip: createGenderTooltip(desaStats) } }, (idx, dsIdx, label) => goToPrintWithFilter({ search: label }));
+
+    const transMap = groupStatsBy(students, 'transportasi');
+    const transKeys = Object.keys(transMap);
+    const transStats = transKeys.map(k => transMap[k]);
+    renderChart('chartTransport', 'doughnut', transKeys, [{
+      data: transStats.map(s => s.total), backgroundColor: ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444']
+    }], { plugins: { tooltip: createGenderTooltip(transStats) } }, (idx, dsIdx, label) => goToPrintWithFilter({ search: label }));
+
+    const pipMap = groupStatsBy(students, 'layak_pip');
+    const pipStats = [pipMap['Ya'] || { total: 0, L: 0, P: 0 }, pipMap['Tidak'] || { total: 0, L: 0, P: 0 }];
+    renderChart('chartPip', 'pie', ['Layak PIP (Ya)', 'Tidak'], [{
+      data: pipStats.map(s => s.total), backgroundColor: ['#0d9488', '#cbd5e1']
+    }], { plugins: { tooltip: createGenderTooltip(pipStats) } }, idx => goToPrintWithFilter({ pip: idx === 0 ? 'Ya' : 'Tidak' }));
+
+    const asalMap = groupStatsBy(students, 'sekolah_asal_norm');
+    const asalSorted = Object.entries(asalMap).sort((a,b) => b[1].total - a[1].total).slice(0, 5);
+    const asalStats = asalSorted.map(x => x[1]);
+    renderChart('chartAsal', 'bar', asalSorted.map(x => x[0]), [{
+      label: 'Lulusan', data: asalStats.map(s => s.total), backgroundColor: '#6366f1', borderRadius: 5
+    }], { indexAxis: 'y', plugins: { tooltip: createGenderTooltip(asalStats) } }, (idx, dsIdx, label) => goToPrintWithFilter({ search: label }));
+
+    renderBirthdays();
+  }
+
+  // --- ANALISIS BULANAN ---
+  function refreshAnalysisUI() {
+    document.getElementById('loadedCount').textContent = snapshots.length;
+    document.getElementById('loadedFilesChips').innerHTML = snapshots.length
+      ? snapshots.map(s => `<span class="file-chip">${s.label} (${s.studentsList.length}) <button onclick="removeSnapshot('${s.id}')">×</button></span>`).join('')
+      : `<span style="font-size:0.84rem;color:var(--muted);">Belum ada file bulanan.</span>`;
+
+    const selFrom = document.getElementById('monthFrom');
+    const selTo = document.getElementById('monthTo');
+    const prevFrom = selFrom.value, prevTo = selTo.value;
+    const opts = snapshots.map((s, i) => `<option value="${i}">${s.label} (${s.studentsList.length})</option>`).join('');
+    selFrom.innerHTML = opts; selTo.innerHTML = opts;
+
+    if (snapshots.length >= 2) {
+      selFrom.value = (prevFrom !== '' && snapshots[prevFrom]) ? prevFrom : '0';
+      selTo.value = (prevTo !== '' && snapshots[prevTo]) ? prevTo : String(snapshots.length - 1);
+    } else if (snapshots.length === 1) {
+      selFrom.value = '0'; selTo.value = '0';
+    }
+
+    runComparison();
+    renderTrendSection();
+  }
+
+  function stepAdjacentMonths() {
+    if (snapshots.length < 2) return;
+    const selFrom = document.getElementById('monthFrom');
+    const selTo = document.getElementById('monthTo');
+    let f = Number(selFrom.value) + 1;
+    let t = f + 1;
+    if (t >= snapshots.length) { f = 0; t = 1; }
+    selFrom.value = String(f); selTo.value = String(t);
+    runComparison();
+  }
+
+  function compareTwoSnapshots(snapA, snapB) {
+    const diffs = [];
+    let masuk = 0, keluar = 0, pindahRombel = 0, ubahData = 0;
+
+    for (const b of snapB.studentsList) {
+      if (!snapA.studentsMap[b.key]) {
+        masuk++;
+        diffs.push({
+          type: 'MASUK', groups: [], badgeClass: 'b-masuk', badgeText: 'MASUK',
+          nama: b.nama, nisn: b.nisn || '-', jk: b.jk || '-',
+          rombelChange: `- → ${b.rombel || '-'}`,
+          detail: `Terdaftar baru di ${snapB.label} (Rombel ${b.rombel || '-'}, Desa ${b.kelurahan || '-'})`
+        });
+      }
+    }
+
+    for (const a of snapA.studentsList) {
+      if (!snapB.studentsMap[a.key]) {
+        keluar++;
+        diffs.push({
+          type: 'KELUAR', groups: [], badgeClass: 'b-keluar', badgeText: 'KELUAR',
+          nama: a.nama, nisn: a.nisn || '-', jk: a.jk || '-',
+          rombelChange: `${a.rombel || '-'} → -`,
+          detail: `Tidak ada lagi di ${snapB.label} (Terakhir di Rombel ${a.rombel || '-'})`
+        });
+      }
+    }
+
+    for (const a of snapA.studentsList) {
+      const b = snapB.studentsMap[a.key];
+      if (!b) continue;
+
+      const isPindah = (a.rombel || '') !== (b.rombel || '');
+      const changes = [];
+      const changedGroups = new Set();
+
+      for (const attr of ALL_WATCHED_ATTRS) {
+        const valA = normVal(a[attr.key]);
+        const valB = normVal(b[attr.key]);
+        if (valA !== valB) {
+          changes.push(`${attr.label}: "${valA || '-'}" → "${valB || '-'}"`);
+          changedGroups.add(attr.group);
+        }
+      }
+
+      if (isPindah) {
+        pindahRombel++;
+        diffs.push({
+          type: 'PINDAH_ROMBEL', groups: Array.from(changedGroups), badgeClass: 'b-pindah', badgeText: 'PINDAH ROMBEL',
+          nama: b.nama, nisn: b.nisn || '-', jk: b.jk || '-',
+          rombelChange: `${a.rombel || '-'} → ${b.rombel || '-'}`,
+          detail: changes.length
+            ? `Rombel ${a.rombel || '-'} → ${b.rombel || '-'} | Atribut lain berubah: ${changes.join('; ')}`
+            : `Rombel berubah dari ${a.rombel || '-'} ke ${b.rombel || '-'}`
+        });
+      } else if (changes.length > 0) {
+        ubahData++;
+        diffs.push({
+          type: 'UBAH_DATA', groups: Array.from(changedGroups), badgeClass: 'b-ubah', badgeText: 'PERUBAHAN DATA',
+          nama: b.nama, nisn: b.nisn || '-', jk: b.jk || '-',
+          rombelChange: b.rombel || '-', detail: changes.join('; ')
+        });
+      }
+    }
+
+    return { diffs, masuk, keluar, pindahRombel, ubahData };
+  }
+
+  function runComparison() {
+    if (!snapshots.length) { currentDiffRows = []; renderComparisonTable(); return; }
+    const snapA = snapshots[Number(document.getElementById('monthFrom').value) || 0] || snapshots[0];
+    const snapB = snapshots[Number(document.getElementById('monthTo').value) || 0] || snapshots[0];
+
+    document.getElementById('cmpFromCnt').textContent = snapA.studentsList.length;
+    document.getElementById('cmpFromLabel').textContent = snapA.label;
+    document.getElementById('cmpToCnt').textContent = snapB.studentsList.length;
+    document.getElementById('cmpToLabel').textContent = snapB.label;
+
+    const res = compareTwoSnapshots(snapA, snapB);
+    currentDiffRows = res.diffs;
+
+    document.getElementById('cmpMasukCnt').textContent = res.masuk;
+    document.getElementById('cmpKeluarCnt').textContent = res.keluar;
+    document.getElementById('cmpPindahCnt').textContent = res.pindahRombel;
+    document.getElementById('cmpUbahCnt').textContent = res.ubahData;
+    renderComparisonTable();
+  }
+
+  function getFilteredDiffRows() {
+    const ev = document.getElementById('eventFilter').value;
+    const grp = document.getElementById('attrGroupFilter').value;
+    const q = document.getElementById('cmpSearch').value.toLowerCase().trim();
+
+    return currentDiffRows.filter(r => {
+      if (ev !== 'ALL' && r.type !== ev) return false;
+      if (grp !== 'ALL' && (!r.groups || !r.groups.includes(grp))) return false;
+      if (q && !`${r.nama} ${r.nisn} ${r.rombelChange} ${r.detail} ${r.badgeText}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }
+
+  function renderComparisonTable() {
+    const rows = getFilteredDiffRows();
+    document.getElementById('cmpRowCount').textContent = rows.length;
+    const tbody = document.getElementById('cmpTableBody');
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">Tidak ada mutasi atau perubahan atribut pada rentang/filter ini.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map((r, i) => `<tr>
+      <td style="text-align:center;">${i + 1}</td>
+      <td><span class="badge ${r.badgeClass}">${r.badgeText}</span></td>
+      <td><strong>${r.nama}</strong></td>
+      <td>${r.nisn}</td>
+      <td>${r.jk}</td>
+      <td><strong>${r.rombelChange}</strong></td>
+      <td>${r.detail}</td>
+      <td><button class="btn-copy" onclick="copyText('${r.nama.replace(/'/g, "\\'")}', 'Nama')">Salin Nama</button></td>
+    </tr>`).join('');
+  }
+
+  function copyFilteredNames() {
+    const names = [...new Set(getFilteredDiffRows().map(r => r.nama))];
+    if (!names.length) return showToast('Tidak ada nama untuk disalin');
+    copyText(names.join('\n'), 'Daftar Nama');
+    showToast(`Menyalin ${names.length} nama siswa`);
+  }
+
+  function exportComparisonExcel() {
+    const snapA = snapshots[Number(document.getElementById('monthFrom').value) || 0];
+    const snapB = snapshots[Number(document.getElementById('monthTo').value) || 0];
+    const data = getFilteredDiffRows().map((r, i) => ({
+      No: i + 1, Periode_Awal: snapA?.label || '', Periode_Akhir: snapB?.label || '',
+      Kejadian: r.badgeText, Nama: r.nama, NISN: r.nisn, LP: r.jk,
+      Rombel: r.rombelChange, Rincian_Semua_Atribut: r.detail
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Perbandingan');
+    XLSX.writeFile(wb, `Perbandingan_${snapA?.label || 'A'}_ke_${snapB?.label || 'B'}.xlsx`);
+  }
+
+  function renderTrendSection() {
+    const labels = snapshots.map(s => s.label);
+    const totals = snapshots.map(s => s.studentsList.length);
+    const males = snapshots.map(s => s.studentsList.filter(x => x.jk === 'L').length);
+    const females = snapshots.map(s => s.studentsList.filter(x => x.jk === 'P').length);
+    const masukArr = [0], keluarArr = [0], pindahArr = [0], tableRows = [];
+
+    for (let i = 0; i < snapshots.length; i++) {
+      const s = snapshots[i];
+      const lCnt = s.studentsList.filter(x => x.jk === 'L').length;
+      const pCnt = s.studentsList.filter(x => x.jk === 'P').length;
+      let m = 0, k = 0, pr = 0;
+      if (i > 0) {
+        const cmp = compareTwoSnapshots(snapshots[i - 1], s);
+        m = cmp.masuk; k = cmp.keluar; pr = cmp.pindahRombel;
+      }
+      masukArr.push(m); keluarArr.push(k); pindahArr.push(pr);
+      tableRows.push({
+        label: s.label, total: s.studentsList.length, lCnt, pCnt,
+        m: i === 0 ? '-' : `+${m}`, k: i === 0 ? '-' : `-${k}`, pr: i === 0 ? '-' : String(pr)
+      });
+    }
+
+    if (charts.totalTrend) charts.totalTrend.destroy();
+    charts.totalTrend = new Chart(document.getElementById('chartTotalTrend').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Total Siswa', data: totals, borderColor: '#1e3a8a', backgroundColor: '#1e3a8a', tension: 0.25 },
+          { label: 'Laki-laki', data: males, borderColor: '#0284c7', backgroundColor: '#0284c7', tension: 0.25 },
+          { label: 'Perempuan', data: females, borderColor: '#ec4899', backgroundColor: '#ec4899', tension: 0.25 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    if (charts.mutasiTrend) charts.mutasiTrend.destroy();
+    charts.mutasiTrend = new Chart(document.getElementById('chartMutasiTrend').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Masuk', data: masukArr, backgroundColor: '#16a34a', borderRadius: 4 },
+          { label: 'Keluar', data: keluarArr, backgroundColor: '#dc2626', borderRadius: 4 },
+          { label: 'Pindah Rombel', data: pindahArr, backgroundColor: '#3b82f6', borderRadius: 4 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+    });
+
+    document.getElementById('trendTableBody').innerHTML = tableRows.map((tr, i) => `<tr>
+      <td>${i + 1}</td><td><strong>${tr.label}</strong></td><td><strong>${tr.total}</strong></td>
+      <td>${tr.lCnt}</td><td>${tr.pCnt}</td>
+      <td style="color:var(--success);font-weight:700;">${tr.m}</td>
+      <td style="color:var(--danger);font-weight:700;">${tr.k}</td>
+      <td>${tr.pr}</td>
+      <td>${i > 0 ? `<button class="btn-copy" onclick="openPairComparison(${i - 1}, ${i})">Bandingkan dgn ${snapshots[i - 1].label}</button>` : '<span style="color:var(--muted);font-size:0.78rem;">Awal</span>'}</td>
+    </tr>`).join('');
+  }
+
+  function openPairComparison(fromIdx, toIdx) {
+    document.getElementById('monthFrom').value = String(fromIdx);
+    document.getElementById('monthTo').value = String(toIdx);
+    runComparison();
+    switchTab('analysis');
+  }
+
+  document.getElementById('printDate').textContent = new Date().toLocaleDateString('id-ID', {
+    day: 'numeric', month: 'long', year: 'numeric'
+  });
+  initChecklist();
+  initBirthdayMonth();
+  populateRombelFilter();
+  updateDashboard();
+  renderTable();
+  runAudit();
+  snapshots = [listToSnapshot(students.map(s => ({ ...s })), 'daftar_pd-SMAN 1 PAMUKAN SELATAN-2026-10-21.xlsx')];
+  refreshAnalysisUI();
+</script>
+</body>
+</html>
