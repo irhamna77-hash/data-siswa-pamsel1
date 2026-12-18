@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sistem Terpadu Peserta Didik — SMAN 1 Pamukan Selatan</title>
+  <title>Sistem Terpadu Peserta Didik — SMAN 1 Pamukan Selatan (v8 D1)</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
@@ -37,16 +37,31 @@
       background: rgba(255,255,255,0.12); padding: 8px 12px; border-radius: 10px;
       border: 1px dashed rgba(255,255,255,0.45); font-size: 0.82rem;
     }
-    .upload-box input[type="file"] { font-size: 0.8rem; color: #fff; max-width: 215px; }
+    .upload-box input[type="file"] { font-size: 0.8rem; color: #fff; max-width: 205px; }
 
     .container { max-width: 1440px; margin: 20px auto; padding: 0 20px; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
     .tab-btn {
       padding: 10px 18px; border: none; border-radius: 8px; cursor: pointer;
       font-weight: 600; font-size: 0.9rem; background: #e2e8f0; color: var(--text);
       transition: all 0.2s;
     }
     .tab-btn.active { background: var(--primary); color: #fff; box-shadow: 0 2px 6px rgba(30,58,138,0.28); }
+
+    .period-bar {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .period-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+      background: #e2e8f0; color: #334155;
+    }
+    .sync-ok { background: #dcfce7; color: #166534; }
+    .sync-warn { background: #fef3c7; color: #92400e; }
+    .sync-err { background: #fee2e2; color: #991b1b; }
 
     .panel {
       background: var(--card); padding: 20px; border-radius: 12px;
@@ -116,7 +131,7 @@
     select, input[type="text"], input[type="number"] {
       padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.85rem; background: #fff;
     }
-    input[type="number"] { width: 68px; padding: 5px 8px; }
+    input[type="number"] { width: 76px; padding: 6px 8px; }
 
     .btn {
       padding: 8px 14px; border: none; border-radius: 8px; font-weight: 600;
@@ -128,6 +143,8 @@
     .btn-excel:hover { background: #0f766e; }
     .btn-soft { background: #e2e8f0; color: var(--text); }
     .btn-soft:hover { background: #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .btn-danger:hover { background: #fecaca; }
     .btn-copy {
       padding: 4px 8px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b;
       border-radius: 6px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
@@ -164,10 +181,12 @@
       padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
       display: inline-flex; align-items: center; gap: 6px;
     }
+    .file-chip.active-chip { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
     .file-chip button {
       border: none; background: none; color: #dc2626; font-weight: 700;
       cursor: pointer; padding: 0 2px; font-size: 0.85rem;
     }
+    .file-chip.active-chip button { color: #fca5a5; }
 
     .compare-bar {
       display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
@@ -202,7 +221,8 @@
     .hidden { display: none !important; }
     .notice {
       background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
-      padding: 12px 16px; border-radius: 8px; margin-bottom: 18px; font-size: 0.88rem;
+      padding: 12px 16px; border-radius: 8px; margin-bottom: 14px; font-size: 0.88rem;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
 
     #toast {
@@ -215,7 +235,7 @@
 
     @media print {
       body { background: #fff; color: #000; }
-      header, .tabs, .no-print, #section-dashboard, #section-audit, #section-analysis, #toast { display: none !important; }
+      header, .tabs, .period-bar, .no-print, #section-dashboard, #section-audit, #section-analysis, #toast { display: none !important; }
       .container { max-width: 100%; margin: 0; padding: 0; }
       .panel { border: none; padding: 0; box-shadow: none; }
       .print-header { display: block; }
@@ -233,15 +253,15 @@
 <header>
   <div>
     <h1>SISTEM TERPADU PESERTA DIDIK — SMAN 1 PAMUKAN SELATAN</h1>
-    <p>Dashboard Keadaan • Cetak Fleksibel • Audit Data Dapodik • Analisis Bulanan (Juli–Juni)</p>
+    <p>Dashboard Keadaan • Cetak Fleksibel • Audit Data Dapodik • Analisis Bulanan (Juli–Juni) • D1 Sync</p>
   </div>
   <div class="upload-group">
     <div class="upload-box">
-      <label for="singleExcelInput" style="font-weight:700;">📄 Excel Aktif (Dashboard/Audit/Cetak):</label>
+      <label for="singleExcelInput" style="font-weight:700;">📄 Excel Aktif (Simpan D1):</label>
       <input type="file" id="singleExcelInput" accept=".xlsx,.xls" />
     </div>
     <div class="upload-box">
-      <label for="multiExcelInput" style="font-weight:700;">📂 Multi-Bulan (Analisis Juli–Juni):</label>
+      <label for="multiExcelInput" style="font-weight:700;">📂 Multi-Bulan (Simpan D1):</label>
       <input type="file" id="multiExcelInput" accept=".xlsx,.xls" multiple />
     </div>
   </div>
@@ -249,7 +269,7 @@
 
 <div class="container">
   <div id="statusNotice" class="notice">
-    Gunakan <strong>Excel Aktif</strong> untuk memuat 1 file Dapodik ke Dashboard, Cetak Fleksibel, &amp; Audit Data, atau gunakan <strong>Multi-Bulan</strong> untuk memuat beberapa/12 file Excel bulanan (Juli–Juni) ke menu Analisis. (Saat ini memuat 3 data contoh).
+    <span>Memeriksa koneksi database Cloudflare D1 (<code>sekolah_db → dapodik_snapshots</code>)...</span>
   </div>
 
   <div class="tabs no-print">
@@ -259,33 +279,57 @@
     <button id="tabBtn-analysis" class="tab-btn" onclick="switchTab('analysis')">📈 Analisis Bulanan (Juli–Juni)</button>
   </div>
 
+  <!-- BAR PERIODE AKTIF & SINKRONISASI D1 -->
+  <div class="period-bar no-print">
+    <div class="period-controls">
+      <strong style="font-size:0.86rem;">🗓️ Periode Aktif:</strong>
+      <select id="activePeriodSelect" onchange="onSelectActivePeriod(this.value)"></select>
+      <span id="d1SyncBadge" class="sync-pill">Memuat...</span>
+    </div>
+    <div class="period-controls">
+      <label style="font-size:0.82rem;font-weight:600;">
+        Simpan/Tag Sebagai:
+        <select id="targetMonthSelect">
+          <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+          <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+          <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+          <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+        </select>
+        <input type="number" id="targetYearInput" value="2026" min="2020" max="2035" />
+      </label>
+      <button class="btn btn-excel" onclick="saveCurrentToSelectedPeriodD1()">☁️ Simpan ke D1</button>
+      <button class="btn btn-soft" onclick="loadFromD1(true)">🔄 Muat D1</button>
+      <button class="btn btn-danger" onclick="deleteActivePeriodFromD1()">🗑️ Hapus D1</button>
+    </div>
+  </div>
+
   <!-- 1. DASHBOARD -->
   <div id="section-dashboard">
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="label">Total Peserta Didik</div>
-        <div class="value" id="kpiTotal">205</div>
-        <div class="sub">SMAN 1 Pamukan Selatan</div>
+        <div class="value" id="kpiTotal">0</div>
+        <div class="sub" id="kpiPeriodSub">SMAN 1 Pamukan Selatan</div>
       </div>
       <div class="kpi-card">
         <div class="label">Laki-Laki (L)</div>
-        <div class="value" id="kpiL" style="color:#0284c7;">108</div>
-        <div class="sub" id="kpiLPct">52.7% dari total siswa</div>
+        <div class="value" id="kpiL" style="color:#0284c7;">0</div>
+        <div class="sub" id="kpiLPct">-</div>
       </div>
       <div class="kpi-card">
         <div class="label">Perempuan (P)</div>
-        <div class="value" id="kpiP" style="color:#db2777;">97</div>
-        <div class="sub" id="kpiPPct">47.3% dari total siswa</div>
+        <div class="value" id="kpiP" style="color:#db2777;">0</div>
+        <div class="sub" id="kpiPPct">-</div>
       </div>
       <div class="kpi-card">
         <div class="label">Yatim / Piatu</div>
-        <div class="value" id="kpiYatim" style="color:#d97706;">7</div>
-        <div class="sub" id="kpiYatimSub">Yatim: 2 | Piatu: 5 | Yatim Piatu: 0</div>
+        <div class="value" id="kpiYatim" style="color:#d97706;">0</div>
+        <div class="sub" id="kpiYatimSub">Yatim: 0 | Piatu: 0 | Yatim Piatu: 0</div>
       </div>
       <div class="kpi-card">
         <div class="label">Usulan Layak PIP</div>
-        <div class="value" id="kpiPip" style="color:#0d9488;">84</div>
-        <div class="sub" id="kpiKip">Penerima KIP Aktif: 3</div>
+        <div class="value" id="kpiPip" style="color:#0d9488;">0</div>
+        <div class="sub" id="kpiKip">Penerima KIP Aktif: 0</div>
       </div>
     </div>
 
@@ -403,14 +447,14 @@
         </div>
       </div>
       <div style="font-size:0.84rem;color:var(--muted);">
-        Menampilkan <strong id="rowCount">0</strong> siswa sesuai filter &amp; urutan. Nomor urut (<strong>No</strong>) otomatis ditambahkan.
+        Menampilkan <strong id="rowCount">0</strong> siswa pada periode <strong id="cetakPeriodLabel">-</strong>. Nomor urut (<strong>No</strong>) otomatis ditambahkan.
       </div>
     </div>
 
     <div class="panel">
       <div class="print-header">
         <h2 id="printTitleDisplay">DAFTAR PESERTA DIDIK SMAN 1 PAMUKAN SELATAN</h2>
-        <p>Kecamatan Pamukan Selatan, Kabupaten Kotabaru, Provinsi Kalimantan Selatan</p>
+        <p id="printPeriodDisplay">Periode Data: - • Kec. Pamukan Selatan, Kab. Kotabaru, Kalimantan Selatan</p>
       </div>
       <div class="table-wrap">
         <table>
@@ -491,9 +535,10 @@
       <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
         <h3 style="margin:0;">📅 File / Bulan Termuat (<span id="loadedCount">0</span> periode)</h3>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-soft" onclick="addCurrentActiveToSnapshots()">+ Masukkan Data Tab Aktif ke Analisis</button>
+          <button class="btn btn-excel" onclick="saveAllSnapshotsToD1()">☁️ Simpan Semua ke D1</button>
+          <button class="btn btn-soft" onclick="addCurrentActiveToSnapshots()">+ Masukkan Tab Aktif ke Analisis</button>
           <button class="btn btn-soft" onclick="sortSnapshotsAcademic()">Urutkan Juli → Juni</button>
-          <button class="btn btn-soft" onclick="clearSnapshots()">Bersihkan Periode</button>
+          <button class="btn btn-soft" onclick="clearSnapshotsLocal()">Bersihkan Tampilan Lokal</button>
         </div>
       </div>
       <div class="loaded-files" id="loadedFilesChips"></div>
@@ -616,6 +661,8 @@
 </div>
 
 <script>
+  const API_URL = "https://api-siswa-pamsel.irhmod.workers.dev/api/snapshots";
+
   const BULAN_NAMES = [
     '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
@@ -719,7 +766,9 @@
   ];
 
   let ageRefDate = new Date('2026-10-21T00:00:00');
+  let activePeriodLabel = 'Contoh Lokal';
   let activeFileName = 'contoh_sman1_pamsel.xlsx';
+  let d1Connected = false;
   let charts = {};
   let currentAuditFindings = [];
   let selectedAuditRule = 'ALL';
@@ -731,7 +780,13 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function setSyncBadge(state, text) {
+    const el = document.getElementById('d1SyncBadge');
+    el.className = 'sync-pill ' + (state === 'ok' ? 'sync-ok' : state === 'warn' ? 'sync-warn' : state === 'err' ? 'sync-err' : '');
+    el.textContent = text;
   }
 
   function copyText(text, label = 'Teks') {
@@ -750,6 +805,11 @@
     ta.value = str; document.body.appendChild(ta); ta.select();
     document.execCommand('copy'); document.body.removeChild(ta);
     showToast(`Disalin: ${str.slice(0, 42)}`);
+  }
+
+  function normVal(v) {
+    if (v === null || v === undefined) return '';
+    return String(v).replace(/\s+/g, ' ').trim();
   }
 
   function parseBirthParts(tglStr) {
@@ -784,11 +844,6 @@
     return 'Orang Tua Lengkap';
   }
 
-  function normVal(v) {
-    if (v === null || v === undefined) return '';
-    return String(v).replace(/\s+/g, ' ').trim();
-  }
-
   function enrichStudent(raw) {
     const ageObj = computeAge(raw.tanggal_lahir);
     const bParts = parseBirthParts(raw.tanggal_lahir);
@@ -808,7 +863,7 @@
   function parseRowsToStudents(rows) {
     const list = [];
     for (let i = 6; i < rows.length; i++) {
-      const r = rows[i];
+      const r = rows[i] || [];
       const nama = normVal(r[1]);
       if (!nama) continue;
 
@@ -859,7 +914,7 @@
         kode_pos: normVal(r[15]),
         jenis_tinggal: normVal(r[16]),
         transportasi: normVal(r[17]),
-        telepon: telp, hp,
+        telepon: telp, hp: kontak,
         email: normVal(r[20]),
         skhun: normVal(r[21]),
         penerima_kps: normVal(r[22]),
@@ -901,63 +956,8 @@
       wali_nama: "-", penerima_kip: "Tidak", no_rek: "", layak_pip: "Ya",
       sekolah_asal: "SMP NEGERI 2 PAMUKAN SELATAN", sekolah_asal_norm: "SMP NEGERI 2 PAMUKAN SELATAN",
       bb: "40", tb: "164", bb_num: 40, tb_num: 164, bb_tb: "40 kg / 164 cm"
-    }),
-    enrichStudent({
-      nama: "ABDUL MUIN", nipd: "26.001", jk: "L", nisn: "0119576786",
-      tempat_lahir: "KOTABARU", tanggal_lahir: "2011-03-15", ttl: "KOTABARU, 2011-03-15",
-      nik: "6302111503110002", no_kk: "6302111101100001", no_akta: "6302-LT-21042012-0011",
-      rombel: "X A", tingkat: "X", agama: "Islam", hp: "081348718827",
-      email: "abdulmuin34@gmail.com", kelurahan: "Tanjung Samalantakan",
-      alamat_lengkap: "TANJUNG SAMALANTAKAN, RT 3/RW 1, Tanjung Samalantakan",
-      jenis_tinggal: "Bersama orang tua", transportasi: "Jalan kaki",
-      ayah_nama: "SUPIANDI", ayah_pekerjaan: "Wiraswasta", ayah_nik: "6302110705850004",
-      ibu_nama: "SYARIFAH MARYAM", ibu_pekerjaan: "PNS/TNI/Polri", ibu_nik: "6302114204770005",
-      wali_nama: "-", penerima_kip: "Tidak", no_rek: "", layak_pip: "Tidak",
-      sekolah_asal: "SMPN 1 Pamukan Selatan", sekolah_asal_norm: "SMP NEGERI 1 PAMUKAN SELATAN",
-      bb: "90", tb: "161", bb_num: 90, tb_num: 161, bb_tb: "90 kg / 161 cm"
-    }),
-    enrichStudent({
-      nama: "ADAWIAH", nipd: "25.034", jk: "P", nisn: "0091011487",
-      tempat_lahir: "TALUSI", tanggal_lahir: "2009-05-05", ttl: "TALUSI, 2009-05-05",
-      nik: "6302114505090001", no_kk: "6302112805070001", no_akta: "6302-LT-07012014-0124",
-      rombel: "XI B", tingkat: "XI", agama: "Islam", hp: "081347159844",
-      email: "adawiah01@smp.belajar.id", kelurahan: "Talusi",
-      alamat_lengkap: "BARAK SAWIT, RT 3/RW 2, Talusi",
-      jenis_tinggal: "Bersama orang tua", transportasi: "Sepeda motor",
-      ayah_nama: "MULIADI", ayah_pekerjaan: "Karyawan Swasta", ayah_nik: "6302111205700001",
-      ibu_nama: "HATMAWATI", ibu_pekerjaan: "Tidak bekerja", ibu_nik: "6302115004780001",
-      wali_nama: "-", penerima_kip: "Tidak", no_rek: "", layak_pip: "Tidak",
-      sekolah_asal: "SMP NEGERI 2 PAMUKAN SELATAN", sekolah_asal_norm: "SMP NEGERI 2 PAMUKAN SELATAN",
-      bb: "45", tb: "156", bb_num: 45, tb_num: 156, bb_tb: "45 kg / 156 cm"
     })
   ];
-
-  document.getElementById('singleExcelInput').addEventListener('change', async function(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
-
-    const infoRow = String(rows[3]?.[0] || '');
-    const dateMatch = infoRow.match(/(\d{4}-\d{2}-\d{2})/);
-    if (dateMatch) ageRefDate = new Date(dateMatch[1] + 'T00:00:00');
-
-    const parsed = parseRowsToStudents(rows);
-    if (parsed.length > 0) {
-      students = parsed;
-      activeFileName = file.name;
-      document.getElementById('statusNotice').innerHTML =
-        `✅ Memuat <strong>${students.length} siswa</strong> dari file aktif <em>${file.name}</em>.`;
-      document.getElementById('statusNotice').style.background = '#dcfce7';
-      document.getElementById('statusNotice').style.borderColor = '#16a34a';
-      document.getElementById('statusNotice').style.color = '#14532d';
-      populateRombelFilter();
-      updateDashboard();
-      renderTable();
-      runAudit();
-    }
-  });
 
   function inferPeriod(fileName, metaText) {
     const combined = `${fileName} ${metaText}`.toLowerCase();
@@ -983,65 +983,350 @@
       if (yMatch) yearNum = Number(yMatch[1]);
     }
     if (!monthNum) monthNum = 10;
-    const label = yearNum ? `${BULAN_NAMES[monthNum]} ${yearNum}` : `${BULAN_NAMES[monthNum]}`;
+    if (!yearNum) yearNum = 2026;
+    const label = `${BULAN_NAMES[monthNum]} ${yearNum}`;
     return { monthNum, yearNum, label };
   }
 
-  function listToSnapshot(list, fileName, metaText = '') {
-    const { monthNum, yearNum, label } = inferPeriod(fileName, metaText);
+  function listToSnapshot(list, fileName, overridePeriod = null, savedInD1 = false) {
+    const p = overridePeriod || inferPeriod(fileName, '');
+    const enriched = list.map(s => enrichStudent(s));
     const map = {};
-    list.forEach(s => { map[s.key] = s; });
+    enriched.forEach(s => { map[s.key] = s; });
     return {
-      id: `${fileName}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      label, monthNum, yearNum, fileName, studentsList: list, studentsMap: map
+      id: `${p.label}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      label: p.label,
+      monthNum: p.monthNum,
+      yearNum: p.yearNum,
+      fileName,
+      savedInD1,
+      studentsList: enriched,
+      studentsMap: map
     };
   }
+
+  // --- SINKRONISASI CLOUDFLARE D1 ---
+  async function loadFromD1(showFeedback = false) {
+    setSyncBadge('warn', 'Menghubungkan D1...');
+    try {
+      const res = await fetch(API_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      d1Connected = true;
+
+      if (Array.isArray(data) && data.length > 0) {
+        const d1Snaps = data.map(item => listToSnapshot(
+          Array.isArray(item.studentsList) ? item.studentsList : [],
+          item.fileName || 'dapodik.xlsx',
+          {
+            monthNum: Number(item.monthNum) || 10,
+            yearNum: Number(item.yearNum) || 2026,
+            label: item.label
+          },
+          true
+        ));
+        snapshots = d1Snaps;
+        sortSnapshotsAcademic(false);
+        const latest = snapshots[snapshots.length - 1];
+        activatePeriod(latest.label, false);
+        setSyncBadge('ok', `D1 Aktif (${snapshots.length} periode)`);
+        updateNotice(`✅ Tersinkron dengan Cloudflare D1 (<code>sekolah_db</code>). Tersimpan <strong>${snapshots.length} periode</strong>.`, 'ok');
+        if (showFeedback) showToast(`Dimuat ${snapshots.length} periode dari D1`);
+      } else {
+        setSyncBadge('ok', 'D1 Kosong (0 periode)');
+        updateNotice(`ℹ️ Koneksi D1 berhasil, tetapi tabel <code>dapodik_snapshots</code> masih kosong. Unggah file Excel untuk menyimpan ke D1.`, 'warn');
+        rebuildPeriodSelector();
+        if (showFeedback) showToast('D1 terhubung, belum ada data tersimpan');
+      }
+    } catch (err) {
+      d1Connected = false;
+      setSyncBadge('err', 'D1 Gagal / Offline');
+      updateNotice(`⚠️ Tidak dapat terhubung ke Worker D1 (<code>${err.message}</code>). Aplikasi tetap bisa dipakai lokal; cek deploy &amp; binding <code>DB</code> di Cloudflare.`, 'warn');
+      rebuildPeriodSelector();
+      if (showFeedback) showToast('Gagal memuat dari D1');
+    }
+  }
+
+  function updateNotice(html, tone = 'warn') {
+    const el = document.getElementById('statusNotice');
+    el.innerHTML = `<span>${html}</span>`;
+    if (tone === 'ok') {
+      el.style.background = '#dcfce7'; el.style.borderColor = '#16a34a'; el.style.color = '#14532d';
+    } else {
+      el.style.background = '#fef3c7'; el.style.borderColor = '#f59e0b'; el.style.color = '#92400e';
+    }
+  }
+
+  async function saveSnapshotToD1(snap) {
+    const payload = {
+      label: snap.label,
+      monthNum: snap.monthNum,
+      yearNum: snap.yearNum,
+      fileName: snap.fileName,
+      studentsList: snap.studentsList
+    };
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(`Gagal simpan D1 (${res.status}): ${txt.slice(0, 120)}`);
+    }
+    snap.savedInD1 = true;
+    d1Connected = true;
+    setSyncBadge('ok', `D1 Aktif (${snapshots.filter(s => s.savedInD1).length} tersimpan)`);
+  }
+
+  async function saveCurrentToSelectedPeriodD1() {
+    const m = Number(document.getElementById('targetMonthSelect').value);
+    const y = Number(document.getElementById('targetYearInput').value) || 2026;
+    const label = `${BULAN_NAMES[m]} ${y}`;
+
+    if (!students.length) return showToast('Tidak ada data siswa aktif untuk disimpan');
+
+    const snap = listToSnapshot(students, activeFileName, { monthNum: m, yearNum: y, label }, false);
+    const existingIdx = snapshots.findIndex(x => x.label === label);
+    if (existingIdx >= 0) snapshots[existingIdx] = snap;
+    else snapshots.push(snap);
+
+    activePeriodLabel = label;
+    sortSnapshotsAcademic(false);
+    rebuildPeriodSelector();
+
+    try {
+      setSyncBadge('warn', `Menyimpan ${label}...`);
+      await saveSnapshotToD1(snap);
+      showToast(`Tersimpan di D1: ${label} (${snap.studentsList.length} siswa)`);
+      refreshAnalysisUI();
+    } catch (err) {
+      setSyncBadge('err', 'Gagal Simpan D1');
+      showToast(err.message);
+    }
+  }
+
+  async function saveAllSnapshotsToD1() {
+    if (!snapshots.length) return showToast('Belum ada periode untuk disimpan');
+    setSyncBadge('warn', 'Menyimpan semua...');
+    let ok = 0;
+    for (const snap of snapshots) {
+      try {
+        await saveSnapshotToD1(snap);
+        ok++;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    refreshAnalysisUI();
+    showToast(`Tersimpan ke D1: ${ok}/${snapshots.length} periode`);
+  }
+
+  async function deletePeriodFromD1(label) {
+    if (!label) return;
+    if (!confirm(`Hapus periode "${label}" dari Cloudflare D1?`)) return;
+    try {
+      const res = await fetch(`${API_URL}?label=${encodeURIComponent(label)}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      snapshots = snapshots.filter(s => s.label !== label);
+      if (activePeriodLabel === label) {
+        if (snapshots.length > 0) activatePeriod(snapshots[snapshots.length - 1].label, true);
+        else {
+          activePeriodLabel = 'Belum Ada Data';
+          students = [];
+          applyStudentsToViews();
+        }
+      }
+      refreshAnalysisUI();
+      showToast(`Dihapus dari D1: ${label}`);
+    } catch (err) {
+      showToast(`Gagal hapus D1: ${err.message}`);
+    }
+  }
+
+  function deleteActivePeriodFromD1() {
+    if (!activePeriodLabel || activePeriodLabel === 'Contoh Lokal') {
+      return showToast('Pilih periode yang tersimpan di D1 terlebih dahulu');
+    }
+    deletePeriodFromD1(activePeriodLabel);
+  }
+
+  // --- PILIH PERIODE (MISAL JULI 2025 / JANUARI 2026) ---
+  function getCommonRequestedPeriods() {
+    const base = [
+      'Juli 2025', 'Agustus 2025', 'September 2025', 'Oktober 2025', 'November 2025', 'Desember 2025',
+      'Januari 2026', 'Februari 2026', 'Maret 2026', 'April 2026', 'Mei 2026', 'Juni 2026',
+      'Juli 2026', 'Agustus 2026', 'September 2026', 'Oktober 2026', 'November 2026', 'Desember 2026'
+    ];
+    const existing = snapshots.map(s => s.label);
+    return [...new Set([...existing, ...base])];
+  }
+
+  function rebuildPeriodSelector() {
+    const sel = document.getElementById('activePeriodSelect');
+    const loadedLabels = new Set(snapshots.map(s => s.label));
+    const options = getCommonRequestedPeriods().map(lbl => {
+      const hasData = loadedLabels.has(lbl);
+      const snap = snapshots.find(s => s.label === lbl);
+      const suffix = hasData ? ` (${snap.studentsList.length} siswa)` : ' (belum ada di D1)';
+      return `<option value="${lbl}">${lbl}${suffix}</option>`;
+    });
+
+    if (activePeriodLabel && !getCommonRequestedPeriods().includes(activePeriodLabel)) {
+      options.unshift(`<option value="${activePeriodLabel}">${activePeriodLabel} (lokal)</option>`);
+    }
+
+    sel.innerHTML = options.join('');
+    if (activePeriodLabel) sel.value = activePeriodLabel;
+  }
+
+  function onSelectActivePeriod(label) {
+    activatePeriod(label, true);
+  }
+
+  function activatePeriod(label, notifyIfMissing = true) {
+    activePeriodLabel = label;
+    const snap = snapshots.find(s => s.label === label);
+    const parts = inferPeriod(label, '');
+    document.getElementById('targetMonthSelect').value = String(parts.monthNum);
+    document.getElementById('targetYearInput').value = String(parts.yearNum);
+
+    if (snap) {
+      students = snap.studentsList.map(s => ({ ...s }));
+      activeFileName = snap.fileName || `${label}.xlsx`;
+      setSyncBadge(snap.savedInD1 ? 'ok' : 'warn', snap.savedInD1 ? `D1: ${label}` : `Lokal: ${label}`);
+      applyStudentsToViews();
+      if (notifyIfMissing) showToast(`Aktif: ${label} (${students.length} siswa)`);
+    } else {
+      setSyncBadge('warn', `Kosong: ${label}`);
+      updateNotice(
+        `⚠️ Periode <strong>${label}</strong> belum ada di D1. Unggah Excel untuk <strong>${label}</strong> di atas, atau klik <strong>Simpan ke D1</strong> setelah memilih data yang ingin ditag ke <strong>${label}</strong>.`,
+        'warn'
+      );
+      rebuildPeriodSelector();
+      if (notifyIfMissing) showToast(`Periode "${label}" belum ada di D1`);
+    }
+    updatePrintPeriodLabel();
+  }
+
+  function applyStudentsToViews() {
+    rebuildPeriodSelector();
+    populateRombelFilter();
+    updateDashboard();
+    renderTable();
+    runAudit();
+    updatePrintPeriodLabel();
+  }
+
+  function updatePrintPeriodLabel() {
+    document.getElementById('cetakPeriodLabel').textContent = activePeriodLabel;
+    document.getElementById('printPeriodDisplay').textContent =
+      `Periode Data: ${activePeriodLabel} • Kec. Pamukan Selatan, Kab. Kotabaru, Kalimantan Selatan`;
+  }
+
+  // --- UPLOAD EXCEL ---
+  document.getElementById('singleExcelInput').addEventListener('change', async function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+
+    const infoRow = String(rows[3]?.[0] || '');
+    const dateMatch = infoRow.match(/(\d{4}-\d{2}-\d{2})/);
+    if (dateMatch) ageRefDate = new Date(dateMatch[1] + 'T00:00:00');
+
+    const parsed = parseRowsToStudents(rows);
+    if (!parsed.length) return showToast('Tidak ada data siswa terbaca di Excel');
+
+    const m = Number(document.getElementById('targetMonthSelect').value);
+    const y = Number(document.getElementById('targetYearInput').value) || 2026;
+    const inferred = inferPeriod(file.name, infoRow);
+    // Gunakan pilihan dropdown bulan/tahun jika user memang mengubahnya dari default saat memilih file,
+    // atau gunakan hasil deteksi nama file jika labelnya belum ada.
+    const chosenPeriod = document.activeElement?.id === 'targetMonthSelect' || document.activeElement?.id === 'targetYearInput'
+      ? { monthNum: m, yearNum: y, label: `${BULAN_NAMES[m]} ${y}` }
+      : inferred;
+
+    const snap = listToSnapshot(parsed, file.name, chosenPeriod, false);
+    const idx = snapshots.findIndex(x => x.label === snap.label);
+    if (idx >= 0) snapshots[idx] = snap;
+    else snapshots.push(snap);
+
+    activePeriodLabel = snap.label;
+    students = snap.studentsList;
+    activeFileName = file.name;
+    sortSnapshotsAcademic(false);
+    applyStudentsToViews();
+    refreshAnalysisUI();
+
+    try {
+      setSyncBadge('warn', `Menyimpan ${snap.label}...`);
+      await saveSnapshotToD1(snap);
+      updateNotice(`✅ Dimuat &amp; tersimpan ke D1: <strong>${snap.label}</strong> (${students.length} siswa dari <em>${file.name}</em>).`, 'ok');
+      showToast(`Tersimpan ke D1: ${snap.label}`);
+    } catch (err) {
+      updateNotice(`⚠️ Data <strong>${snap.label}</strong> dimuat lokal, tapi gagal simpan ke D1: ${err.message}`, 'warn');
+      showToast('Gagal simpan ke D1 (tersimpan lokal)');
+    }
+    e.target.value = '';
+  });
 
   document.getElementById('multiExcelInput').addEventListener('change', async function(e) {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
+    let saved = 0;
     for (const file of files) {
       const buf = await file.arrayBuffer();
       const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
       const list = parseRowsToStudents(rows);
-      const snap = listToSnapshot(list, file.name, String(rows[3]?.[0] || ''));
+      if (!list.length) continue;
+      const snap = listToSnapshot(list, file.name, inferPeriod(file.name, String(rows[3]?.[0] || '')), false);
       const idx = snapshots.findIndex(x => x.label === snap.label);
       if (idx >= 0) snapshots[idx] = snap;
       else snapshots.push(snap);
+      try {
+        await saveSnapshotToD1(snap);
+        saved++;
+      } catch (err) {
+        console.error(err);
+      }
     }
-    sortSnapshotsAcademic();
-    showToast(`${files.length} file bulanan dimuat ke Analisis`);
+    sortSnapshotsAcademic(false);
+    if (snapshots.length > 0) activatePeriod(snapshots[snapshots.length - 1].label, false);
+    refreshAnalysisUI();
+    showToast(`${files.length} file diproses (${saved} tersimpan ke D1)`);
     e.target.value = '';
   });
 
   function addCurrentActiveToSnapshots() {
-    const snap = listToSnapshot(students.map(s => ({ ...s })), activeFileName);
+    if (!students.length) return showToast('Tidak ada data aktif');
+    const m = Number(document.getElementById('targetMonthSelect').value);
+    const y = Number(document.getElementById('targetYearInput').value) || 2026;
+    const label = `${BULAN_NAMES[m]} ${y}`;
+    const snap = listToSnapshot(students, activeFileName, { monthNum: m, yearNum: y, label }, false);
     const idx = snapshots.findIndex(x => x.label === snap.label);
     if (idx >= 0) snapshots[idx] = snap;
     else snapshots.push(snap);
     sortSnapshotsAcademic();
-    showToast(`Data aktif ditambahkan sebagai ${snap.label}`);
+    showToast(`Ditambahkan ke analisis: ${label}`);
   }
 
-  function sortSnapshotsAcademic() {
+  function sortSnapshotsAcademic(refresh = true) {
     snapshots.sort((a, b) => {
       if (a.yearNum && b.yearNum && a.yearNum !== b.yearNum) return a.yearNum - b.yearNum;
       const ia = ACADEMIC_ORDER.indexOf(a.monthNum);
       const ib = ACADEMIC_ORDER.indexOf(b.monthNum);
       return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
     });
-    refreshAnalysisUI();
+    if (refresh) refreshAnalysisUI();
   }
 
-  function removeSnapshot(id) {
-    snapshots = snapshots.filter(s => s.id !== id);
-    refreshAnalysisUI();
-  }
-
-  function clearSnapshots() {
+  function clearSnapshotsLocal() {
     snapshots = [];
     refreshAnalysisUI();
+    showToast('Tampilan lokal dibersihkan (data D1 tidak terhapus)');
   }
 
   function switchTab(tab) {
@@ -1114,36 +1399,23 @@
   function sortStudentsList(list, sortMode) {
     const byNameAsc = (a, b) => normVal(a.nama).localeCompare(normVal(b.nama), 'id', { sensitivity: 'base' });
     const copy = [...list];
-
     copy.sort((a, b) => {
       switch (sortMode) {
-        case 'nama_desc':
-          return byNameAsc(b, a);
+        case 'nama_desc': return byNameAsc(b, a);
         case 'jk_rombel_nama':
-          return normVal(a.jk).localeCompare(normVal(b.jk), 'id')
-            || compareRombel(a.rombel, b.rombel)
-            || byNameAsc(a, b);
+          return normVal(a.jk).localeCompare(normVal(b.jk), 'id') || compareRombel(a.rombel, b.rombel) || byNameAsc(a, b);
         case 'pip_nama': {
           const pRank = v => v === 'Ya' ? 0 : (v === 'Tidak' ? 1 : 2);
-          return (pRank(a.layak_pip) - pRank(b.layak_pip))
-            || compareRombel(a.rombel, b.rombel)
-            || byNameAsc(a, b);
+          return (pRank(a.layak_pip) - pRank(b.layak_pip)) || compareRombel(a.rombel, b.rombel) || byNameAsc(a, b);
         }
-        case 'nisn_asc':
-          return normVal(a.nisn).localeCompare(normVal(b.nisn), 'id', { numeric: true }) || byNameAsc(a, b);
-        case 'nik_asc':
-          return normVal(a.nik).localeCompare(normVal(b.nik), 'id', { numeric: true }) || byNameAsc(a, b);
-        case 'nipd_asc':
-          return normVal(a.nipd).localeCompare(normVal(b.nipd), 'id', { numeric: true }) || byNameAsc(a, b);
-        case 'usia_asc':
-          return (a.usia_tahun ?? 999) - (b.usia_tahun ?? 999) || byNameAsc(a, b);
-        case 'usia_desc':
-          return (b.usia_tahun ?? -1) - (a.usia_tahun ?? -1) || byNameAsc(a, b);
-        case 'nama_asc':
-          return byNameAsc(a, b);
+        case 'nisn_asc': return normVal(a.nisn).localeCompare(normVal(b.nisn), 'id', { numeric: true }) || byNameAsc(a, b);
+        case 'nik_asc': return normVal(a.nik).localeCompare(normVal(b.nik), 'id', { numeric: true }) || byNameAsc(a, b);
+        case 'nipd_asc': return normVal(a.nipd).localeCompare(normVal(b.nipd), 'id', { numeric: true }) || byNameAsc(a, b);
+        case 'usia_asc': return (a.usia_tahun ?? 999) - (b.usia_tahun ?? 999) || byNameAsc(a, b);
+        case 'usia_desc': return (b.usia_tahun ?? -1) - (a.usia_tahun ?? -1) || byNameAsc(a, b);
+        case 'nama_asc': return byNameAsc(a, b);
         case 'rombel_nama':
-        default:
-          return compareRombel(a.rombel, b.rombel) || byNameAsc(a, b);
+        default: return compareRombel(a.rombel, b.rombel) || byNameAsc(a, b);
       }
     });
     return copy;
@@ -1172,7 +1444,6 @@
       }
       return true;
     });
-
     return sortStudentsList(filtered, sortMode);
   }
 
@@ -1180,10 +1451,17 @@
     const activeCols = COLUMNS.filter(c => c.checked);
     const data = getFilteredStudents();
     document.getElementById('rowCount').textContent = data.length;
+    updatePrintPeriodLabel();
 
     document.getElementById('tableHead').innerHTML =
       `<tr><th style="width:42px;text-align:center;">No</th>` +
       activeCols.map(c => `<th>${c.label}</th>`).join('') + `</tr>`;
+
+    if (!data.length) {
+      document.getElementById('tableBody').innerHTML =
+        `<tr><td colspan="${activeCols.length + 1}" style="text-align:center;color:var(--muted);padding:16px;">Belum ada data siswa pada periode "${activePeriodLabel}".</td></tr>`;
+      return;
+    }
 
     document.getElementById('tableBody').innerHTML = data.map((s, idx) => {
       const cells = activeCols.map(c => {
@@ -1206,14 +1484,14 @@
   function exportFilteredExcel() {
     const activeCols = COLUMNS.filter(c => c.checked);
     const data = getFilteredStudents().map((s, i) => {
-      const row = { No: i + 1 };
+      const row = { No: i + 1, Periode: activePeriodLabel };
       activeCols.forEach(c => { row[c.label] = s[c.key] || ''; });
       return row;
     });
     const ws = XLSX.utils.json_to_sheet(data);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Data Siswa');
-    XLSX.writeFile(wb, 'Cetak_Data_Siswa_SMAN1_Pamukan_Selatan.xlsx');
+    XLSX.writeFile(wb, `Data_Siswa_${activePeriodLabel.replace(/\s+/g, '_')}.xlsx`);
   }
 
   // --- AUDIT DATA ---
@@ -1261,7 +1539,7 @@
       },
       {
         id: 'bad_bmi', title: 'IMT / Proporsi BB-TB Ekstrem', desc: 'IMT < 14 atau > 33',
-        val: s => (!s.bb_num || !s.tb_num) ? '-' : `IMT ${(s.bb_num / Math.pow(s.tb_num / 100, 2)).toFixed(1)} (${s.bb_num}kg, ${s.tb_num}cm)`,
+        val: s => (!s.bb_num || !s.tb_num) ? '-' : `IMT ${(s.bb_num / Math.pow(s.tb_num / 100, 2)).toFixed(1)}`,
         check: s => {
           if (!s.bb_num || !s.tb_num) return false;
           const bmi = s.bb_num / Math.pow(s.tb_num / 100, 2);
@@ -1353,7 +1631,6 @@
     const names = [...new Set(getActiveAuditRows().map(r => r.nama).filter(Boolean))];
     if (!names.length) return showToast('Tidak ada nama untuk disalin');
     copyText(names.join('\n'), 'Daftar Nama');
-    showToast(`Menyalin ${names.length} nama siswa`);
   }
 
   function renderAuditTable() {
@@ -1385,13 +1662,13 @@
 
   function exportAuditExcel() {
     const rows = getActiveAuditRows().map((r, i) => ({
-      No: i + 1, Nama: r.nama, NISN: r.nisn, NIK: r.nik, Kelas: r.rombel,
-      Kategori: r.kategori, Temuan: r.catatan, Nilai_Saat_Ini: r.nilai
+      No: i + 1, Periode: activePeriodLabel, Nama: r.nama, NISN: r.nisn, NIK: r.nik,
+      Kelas: r.rombel, Kategori: r.kategori, Temuan: r.catatan, Nilai_Saat_Ini: r.nilai
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Audit Dapodik');
-    XLSX.writeFile(wb, 'Audit_Data_Dapodik_SMAN1_Pamukan_Selatan.xlsx');
+    XLSX.writeFile(wb, `Audit_${activePeriodLabel.replace(/\s+/g, '_')}.xlsx`);
   }
 
   // --- ULANG TAHUN & DASHBOARD ---
@@ -1406,7 +1683,7 @@
       .sort((a, b) => (a.b_day || 0) - (b.b_day || 0) || a.nama.localeCompare(b.nama));
 
     document.getElementById('bdaySummaryText').textContent =
-      `Bulan ${namaBln}: terdapat ${matches.length} siswa berulang tahun.`;
+      `Periode ${activePeriodLabel} • Bulan ${namaBln}: ${matches.length} siswa berulang tahun.`;
 
     document.getElementById('bdayListContainer').innerHTML = matches.length
       ? matches.map(s => `<div class="bday-item">
@@ -1430,7 +1707,6 @@
   function createGenderTooltip(statsList) {
     return {
       backgroundColor: 'rgba(15, 23, 42, 0.94)', padding: 12,
-      titleFont: { size: 13, weight: 'bold' }, bodyFont: { size: 12 },
       callbacks: {
         label: function(ctx) {
           const stat = statsList[ctx.dataIndex];
@@ -1489,6 +1765,7 @@
     const kipYa = students.filter(s => s.penerima_kip === 'Ya').length;
 
     document.getElementById('kpiTotal').textContent = total;
+    document.getElementById('kpiPeriodSub').textContent = `Periode: ${activePeriodLabel}`;
     document.getElementById('kpiL').textContent = laki;
     document.getElementById('kpiLPct').textContent = total ? `${((laki/total)*100).toFixed(1)}% dari total siswa` : '-';
     document.getElementById('kpiP').textContent = peremp;
@@ -1524,8 +1801,7 @@
               const stat = tingkatStats[ctx.dataIndex];
               const pct = stat.total ? ((ctx.raw / stat.total) * 100).toFixed(1) : 0;
               return ` ${ctx.dataset.label}: ${ctx.raw} siswa (${pct}%)`;
-            },
-            afterBody: items => [`────────────────────`, ` Total Kelas ${items[0].label}: ${tingkatStats[items[0].dataIndex].total} siswa`]
+            }
           }
         }
       }
@@ -1563,10 +1839,18 @@
 
   // --- ANALISIS BULANAN ---
   function refreshAnalysisUI() {
+    rebuildPeriodSelector();
     document.getElementById('loadedCount').textContent = snapshots.length;
     document.getElementById('loadedFilesChips').innerHTML = snapshots.length
-      ? snapshots.map(s => `<span class="file-chip">${s.label} (${s.studentsList.length}) <button onclick="removeSnapshot('${s.id}')">×</button></span>`).join('')
-      : `<span style="font-size:0.84rem;color:var(--muted);">Belum ada file bulanan.</span>`;
+      ? snapshots.map(s => {
+          const isAct = s.label === activePeriodLabel ? 'active-chip' : '';
+          const d1Mark = s.savedInD1 ? '☁️' : '💻';
+          return `<span class="file-chip ${isAct}" style="cursor:pointer;" onclick="activatePeriod('${s.label.replace(/'/g, "\\'")}', true)">
+            ${d1Mark} ${s.label} (${s.studentsList.length})
+            ${s.savedInD1 ? `<button title="Hapus dari D1" onclick="event.stopPropagation();deletePeriodFromD1('${s.label.replace(/'/g, "\\'")}')">×</button>` : ''}
+          </span>`;
+        }).join('')
+      : `<span style="font-size:0.84rem;color:var(--muted);">Belum ada file bulanan termuat.</span>`;
 
     const selFrom = document.getElementById('monthFrom');
     const selTo = document.getElementById('monthTo');
@@ -1627,7 +1911,6 @@
     for (const a of snapA.studentsList) {
       const b = snapB.studentsMap[a.key];
       if (!b) continue;
-
       const isPindah = (a.rombel || '') !== (b.rombel || '');
       const changes = [];
       const changedGroups = new Set();
@@ -1647,9 +1930,7 @@
           type: 'PINDAH_ROMBEL', groups: Array.from(changedGroups), badgeClass: 'b-pindah', badgeText: 'PINDAH ROMBEL',
           nama: b.nama, nisn: b.nisn || '-', jk: b.jk || '-',
           rombelChange: `${a.rombel || '-'} → ${b.rombel || '-'}`,
-          detail: changes.length
-            ? `Rombel ${a.rombel || '-'} → ${b.rombel || '-'} | Atribut lain berubah: ${changes.join('; ')}`
-            : `Rombel berubah dari ${a.rombel || '-'} ke ${b.rombel || '-'}`
+          detail: changes.length ? `Rombel ${a.rombel || '-'} → ${b.rombel || '-'} | ${changes.join('; ')}` : `Rombel berubah dari ${a.rombel || '-'} ke ${b.rombel || '-'}`
         });
       } else if (changes.length > 0) {
         ubahData++;
@@ -1660,7 +1941,6 @@
         });
       }
     }
-
     return { diffs, masuk, keluar, pindahRombel, ubahData };
   }
 
@@ -1688,7 +1968,6 @@
     const ev = document.getElementById('eventFilter').value;
     const grp = document.getElementById('attrGroupFilter').value;
     const q = document.getElementById('cmpSearch').value.toLowerCase().trim();
-
     return currentDiffRows.filter(r => {
       if (ev !== 'ALL' && r.type !== ev) return false;
       if (grp !== 'ALL' && (!r.groups || !r.groups.includes(grp))) return false;
@@ -1721,7 +2000,6 @@
     const names = [...new Set(getFilteredDiffRows().map(r => r.nama))];
     if (!names.length) return showToast('Tidak ada nama untuk disalin');
     copyText(names.join('\n'), 'Daftar Nama');
-    showToast(`Menyalin ${names.length} nama siswa`);
   }
 
   function exportComparisonExcel() {
@@ -1756,7 +2034,7 @@
       }
       masukArr.push(m); keluarArr.push(k); pindahArr.push(pr);
       tableRows.push({
-        label: s.label, total: s.studentsList.length, lCnt, pCnt,
+        label: s.label, total: s.studentsList.length, lCnt, pCnt, savedInD1: s.savedInD1,
         m: i === 0 ? '-' : `+${m}`, k: i === 0 ? '-' : `-${k}`, pr: i === 0 ? '-' : String(pr)
       });
     }
@@ -1790,12 +2068,17 @@
     });
 
     document.getElementById('trendTableBody').innerHTML = tableRows.map((tr, i) => `<tr>
-      <td>${i + 1}</td><td><strong>${tr.label}</strong></td><td><strong>${tr.total}</strong></td>
-      <td>${tr.lCnt}</td><td>${tr.pCnt}</td>
+      <td>${i + 1}</td>
+      <td><strong>${tr.label}</strong> ${tr.savedInD1 ? '<span class="badge b-masuk">D1</span>' : '<span class="badge badge-warn">Lokal</span>'}</td>
+      <td><strong>${tr.total}</strong></td><td>${tr.lCnt}</td><td>${tr.pCnt}</td>
       <td style="color:var(--success);font-weight:700;">${tr.m}</td>
       <td style="color:var(--danger);font-weight:700;">${tr.k}</td>
       <td>${tr.pr}</td>
-      <td>${i > 0 ? `<button class="btn-copy" onclick="openPairComparison(${i - 1}, ${i})">Bandingkan dgn ${snapshots[i - 1].label}</button>` : '<span style="color:var(--muted);font-size:0.78rem;">Awal</span>'}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn-copy" onclick="activatePeriod('${tr.label.replace(/'/g, "\\'")}', true);switchTab('dashboard');">Buka</button>
+        ${i > 0 ? `<button class="btn-copy" onclick="openPairComparison(${i - 1}, ${i})">Bandingkan</button>` : ''}
+        ${tr.savedInD1 ? `<button class="btn-copy" onclick="deletePeriodFromD1('${tr.label.replace(/'/g, "\\'")}')">Hapus D1</button>` : ''}
+      </td>
     </tr>`).join('');
   }
 
@@ -1806,17 +2089,15 @@
     switchTab('analysis');
   }
 
+  // --- INISIALISASI ---
   document.getElementById('printDate').textContent = new Date().toLocaleDateString('id-ID', {
     day: 'numeric', month: 'long', year: 'numeric'
   });
   initChecklist();
   initBirthdayMonth();
-  populateRombelFilter();
-  updateDashboard();
-  renderTable();
-  runAudit();
-  snapshots = [listToSnapshot(students.map(s => ({ ...s })), 'daftar_pd-SMAN 1 PAMUKAN SELATAN-2026-10-21.xlsx')];
+  applyStudentsToViews();
   refreshAnalysisUI();
+  loadFromD1(false);
 </script>
 </body>
 </html>
